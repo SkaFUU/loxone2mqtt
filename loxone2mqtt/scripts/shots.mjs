@@ -10,7 +10,7 @@ execFileSync(process.execPath, ['scripts/build.mjs', '--dev'], { stdio: 'inherit
 
 const [out = 'shots', only = ''] = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 const server = http.createServer((q, r) => {
   const f = path.join('dist/ui', path.basename(new URL(q.url, 'http://x').pathname));
   if (!fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404).end(); return; }

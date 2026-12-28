@@ -38,8 +38,8 @@ main:focus { outline: none; }
 /* Frame */
 .top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 28px; padding: 0 24px; height: 60px; background: var(--card); border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; }
-.brand-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: var(--accent); color: var(--accent-text); }
-.brand-mark.big { width: 64px; height: 64px; border-radius: 20px; }
+.brand-mark { display: block; width: 36px; height: 36px; }
+.brand-mark.big { width: 64px; height: 64px; }
 .top nav { display: flex; gap: 4px; height: 100%; }
 .top nav a { display: flex; align-items: center; gap: 8px; padding: 0 14px; color: var(--muted); text-decoration: none; border-bottom: 3px solid transparent; border-top: 3px solid transparent; }
 .top nav a:hover { color: var(--text); }

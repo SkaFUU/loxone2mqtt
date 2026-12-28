@@ -22,5 +22,6 @@ await Promise.all([
 ]);
 const html = fs.readFileSync('ui/index.html', 'utf8');
 fs.writeFileSync('dist/ui/index.html', html);
+fs.copyFileSync('ui/logo.svg', 'dist/ui/logo.svg');
 if (dev) fs.writeFileSync('dist/ui/demo.html', html.replaceAll('./app.', './demo.'));
 fs.writeFileSync('dist/package.json', JSON.stringify({ type: 'module', version }));

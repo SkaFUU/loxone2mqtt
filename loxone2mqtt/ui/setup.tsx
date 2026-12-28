@@ -36,7 +36,7 @@ export function Setup() {
   return (
     <main class="setup" id="main">
       <div class="setup-head">
-        <span class="brand-mark big"><Icon name="bridge" size={34} /></span>
+        <img class="brand-mark big" src="./logo.svg" alt="" />
         <h1>{t(first ? 'setup.welcome' : 'setup.haTitle')}</h1>
         <p class="muted">{t(first ? 'setup.intro' : app ? 'setup.haAuto' : 'setup.haManual')}</p>
       </div>

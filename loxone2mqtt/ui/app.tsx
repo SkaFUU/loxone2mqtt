@@ -30,7 +30,7 @@ function App() {
     <>
       <a class="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>{t('ui.skip')}</a>
       <header class="top">
-        <div class="brand"><span class="brand-mark"><Icon name="bridge" size={22} /></span><span>Loxone2MQTT</span></div>
+        <div class="brand"><img class="brand-mark" src="./logo.svg" alt="" /><span>Loxone2MQTT</span></div>
         <nav aria-label={t('ui.areas')}>
           {PAGES.map(([p, icon]) => (
             <a key={p} href={`#/${p}`} aria-current={page === p ? 'page' : undefined}><Icon name={icon} /><span>{t(`page.${p}`)}</span></a>
