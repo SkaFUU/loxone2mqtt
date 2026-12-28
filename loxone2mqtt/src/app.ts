@@ -32,6 +32,8 @@ export interface BridgeOptions {
   hasUiPassword?: boolean;
   /** IPv4 addresses of this machine that others can reach. */
   localAddresses?: () => string[];
+  /** Port to listen on for commands; the one in the settings is what the Miniserver sees, a container may map it. */
+  commandPort?: number;
   tuning?: {
     loxone?: LoxoneTuning; mqtt?: MqttTuning; ha?: HaTuning;
     /** Time for the first values after a connection to the Miniserver. */
@@ -167,7 +169,7 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
     this.lox.configure(this.loxoneConfig());
     this.mqtt.configure(this.mqttConfig());
     this.ha.configure(this.haConfig());
-    this.xml.listen(this.cfg.xml.httpPort);
+    this.xml.listen(this.opt.commandPort ?? this.cfg.xml.httpPort);
     this.findHosts();
     this.relink();
     this.publish();

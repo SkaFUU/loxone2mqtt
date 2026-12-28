@@ -7,7 +7,7 @@ import { after, before, describe, test } from 'node:test';
 import { HA, LOX } from '../src/app.ts';
 import type { ExportInfo, ItemDetails, PreviewLine, TestResult } from '../src/shared/types.ts';
 import { U, until } from './helpers.ts';
-import { freeUdpPort, World } from './world.ts';
+import { freePort, freeUdpPort, World } from './world.ts';
 
 const SOCKET = `${HA}switch.steckdose_kueche`, LAMP = `${HA}light.stehlampe`, LOCK = `${HA}lock.haustuer`, OUTSIDE = `${HA}sensor.aussen`, SCENE = `${HA}scene.kino`, WINDOW = `${HA}binary_sensor.fenster`;
 
@@ -352,4 +352,24 @@ test('without a Supervisor the stored addresses count, even if the way was never
     const r = await w.do<{ ok: boolean }>('mqtt/test', { mode: 'auto', host: '127.0.0.1', port: w.broker.port, user: w.broker.user, password: null });
     assert.equal(r.ok, true);
   } finally { await w.close(); }
+});
+
+test('a container may offer the command port under another number', async () => {
+  const inside = await freePort();
+  const w = await World.create((x) => { x.opt = { commandPort: inside }; });
+  // What Docker does with "outside:inside".
+  const mapping = net.createServer((c) => { const to = net.connect(inside, '127.0.0.1'); c.pipe(to).pipe(c); for (const x of [c, to]) x.on('error', () => { c.destroy(); to.destroy(); }); });
+  await new Promise<void>((r) => mapping.listen(w.httpPort, '127.0.0.1', () => r()));
+  try {
+    assert.equal(w.bridge.meta().health.bridge.state, 'ok');
+    await w.add(SOCKET);
+    const e = await w.export('one', SOCKET);
+    const out = w.api.file(e.id, e.files.find((x) => x.kind === 'out')!.name)!;
+    assert.ok(out.includes(`http://127.0.0.1:${w.httpPort}`) && !out.includes(String(inside)), 'the template names the port outside');
+    assert.equal(await w.sim.output('Steckdose Küche', 1), 200);
+    await until('switched', () => w.ha.state('switch.steckdose_kueche') === 'on');
+  } finally {
+    mapping.close();
+    await w.close();
+  }
 });

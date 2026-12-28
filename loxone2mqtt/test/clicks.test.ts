@@ -41,7 +41,7 @@ describe('clicking through', { skip: chrome ? false : 'no Chrome found' }, () =>
       let output = '';
       let child: ChildProcess;
       const boot = async () => {
-        const env = { ...process.env, DATA_DIR: dir, UI_PORT: String(ui), LOG_LEVEL: 'debug' };
+        const env = { ...process.env, DATA_DIR: dir, UI_PORT: String(ui), COMMAND_PORT: String(httpPort), LOG_LEVEL: 'debug' };
         delete (env as NodeJS.ProcessEnv).SUPERVISOR_TOKEN;
         child = spawn(process.execPath, ['dist/server.js'], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });
         for (const s of [child.stdout!, child.stderr!]) s.on('data', (d) => { output += d; });

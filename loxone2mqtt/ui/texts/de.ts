@@ -117,7 +117,7 @@ export const de = {
   'set.mqttHost': 'Adresse des MQTT-Brokers', 'set.mqttHostHelp': 'Meist dieselbe Adresse wie Home Assistant.', 'set.port': 'Port', 'set.tls': 'Verschlüsselt verbinden (TLS)', 'set.prefix': 'Discovery-Präfix', 'set.prefixHelp': 'Muss gleich sein wie in Home Assistant, normalerweise homeassistant.', 'set.base': 'Basis-Thema',
   'set.haUrl': 'Adresse von Home Assistant', 'set.haToken': 'Zugriffstoken', 'set.haTokenHelp': 'In Home Assistant: dein Profil, Sicherheit, „Langlebige Zugangstoken“, Token erstellen.',
   'set.xml': 'Vorlagen für Loxone Config', 'set.xmlText': 'Fertige Ein- und Ausgänge für alles, was nicht direkt mit einem Baustein verbunden ist.', 'set.xmlOpen': 'Vorlage erstellen',
-  'set.bridgeHost': 'Adresse, unter der der Miniserver diese App erreicht', 'set.bridgeHostHelp': 'Leer lassen für automatisch. Gefunden: {hosts}', 'set.httpPort': 'Port für Befehle vom Miniserver', 'set.httpPortHelp': 'Steht in den Vorlagen. Nach einer Änderung neu exportieren und importieren.',
+  'set.bridgeHost': 'Adresse, unter der der Miniserver diese App erreicht', 'set.bridgeHostHelp': 'Leer lassen für automatisch. Gefunden: {hosts}', 'set.httpPort': 'Port, unter dem der Miniserver diese App erreicht', 'set.httpPortHelp': 'Muss der Port sein, der in Home Assistant bei der App unter „Netzwerk“ oder bei Docker freigegeben ist. Nach einer Änderung neu exportieren und importieren.',
   'set.udpPort': 'UDP-Port am Miniserver', 'set.udpPortHelp': 'Dort empfängt der Miniserver die Werte. Nach einer Änderung neu exportieren und importieren.',
   'set.unsaved': 'Nicht gespeichert', 'set.retry': 'Jetzt neu verbinden',
   'backup.title': 'Sicherung', 'backup.text': 'Enthält Auswahl, Verbindungen und Einstellungen, aber keine Passwörter. In der Home Assistant App ist alles auch in deren Sicherung enthalten.',
@@ -187,7 +187,7 @@ export const de = {
   'export.none': 'Es gibt nichts zu exportieren', 'export.none.do': 'Wähle zuerst Geräte für Loxone aus.', 'export.noHost': 'Die Adresse dieser App im Netzwerk ist unbekannt', 'export.noHost.do': 'Trage sie in den Einstellungen unter „Vorlagen für Loxone Config“, „Erweitert“ ein.',
   'export.changed': 'Diese Vorlage passt nicht mehr zu den Einstellungen', 'export.changed.do': 'Adresse, Port oder Geräte haben sich geändert. Erstelle eine neue.',
   'set.badPort': 'Dieser Port ist nicht möglich', 'set.badPort.do': 'Erlaubt sind 1 bis 65535.', 'set.badTopic': 'Dieses Thema ist nicht möglich', 'set.badTopic.do': 'Verwende nur Buchstaben, Zahlen, - _ und /.',
-  'http.portBusy': 'Der Port {port} für Befehle vom Miniserver ist belegt', 'http.portBusy.do': 'Beende das andere Programm oder ändere den Port in den Einstellungen.',
+  'http.portBusy': 'Der Port {port} für Befehle vom Miniserver ist belegt', 'http.portBusy.do': 'Beende das andere Programm. Bei Docker geht auch ein anderer Port mit der Variable COMMAND_PORT.',
   'store.readOnly': 'Einstellungen können nicht gespeichert werden', 'store.readOnly.do': 'Der Datenordner {dir} ist nicht beschreibbar. Prüfe Rechte und freien Speicherplatz.',
 
   'test.ok': 'Funktioniert', 'test.partly': 'Bisher in Ordnung, ein Schritt fehlt noch', 'test.bad': 'Es klappt noch nicht',

@@ -118,7 +118,7 @@ export const en: Record<keyof typeof de, string> = {
   'set.mqttHost': 'Address of the MQTT broker', 'set.mqttHostHelp': 'Usually the same address as Home Assistant.', 'set.port': 'Port', 'set.tls': 'Encrypted connection (TLS)', 'set.prefix': 'Discovery prefix', 'set.prefixHelp': 'Must match Home Assistant, normally homeassistant.', 'set.base': 'Base topic',
   'set.haUrl': 'Address of Home Assistant', 'set.haToken': 'Access token', 'set.haTokenHelp': 'In Home Assistant: your profile, Security, "Long-lived access tokens", create token.',
   'set.xml': 'Templates for Loxone Config', 'set.xmlText': 'Ready-made inputs and outputs for everything that is not directly connected to a block.', 'set.xmlOpen': 'Create template',
-  'set.bridgeHost': 'Address where the Miniserver reaches this app', 'set.bridgeHostHelp': 'Leave empty for automatic. Found: {hosts}', 'set.httpPort': 'Port for commands from the Miniserver', 'set.httpPortHelp': 'Part of the templates. After a change, export and import again.',
+  'set.bridgeHost': 'Address where the Miniserver reaches this app', 'set.bridgeHostHelp': 'Leave empty for automatic. Found: {hosts}', 'set.httpPort': 'Port where the Miniserver reaches this app', 'set.httpPortHelp': 'Must be the port released for the app under “Network” in Home Assistant, or in Docker. After a change, export and import again.',
   'set.udpPort': 'UDP port on the Miniserver', 'set.udpPortHelp': 'Where the Miniserver receives the values. After a change, export and import again.',
   'set.unsaved': 'Not saved', 'set.retry': 'Reconnect now',
   'backup.title': 'Backup', 'backup.text': 'Contains selection, connections and settings, but no passwords. In the Home Assistant app everything is also part of its backup.',
@@ -187,7 +187,7 @@ export const en: Record<keyof typeof de, string> = {
   'export.none': 'There is nothing to export', 'export.none.do': 'First select devices for Loxone.', 'export.noHost': 'The network address of this app is unknown', 'export.noHost.do': 'Enter it in the settings under "Templates for Loxone Config", "Advanced".',
   'export.changed': 'This template no longer matches the settings', 'export.changed.do': 'Address, port or devices have changed. Create a new one.',
   'set.badPort': 'This port is not possible', 'set.badPort.do': 'Allowed are 1 to 65535.', 'set.badTopic': 'This topic is not possible', 'set.badTopic.do': 'Use only letters, digits, - _ and /.',
-  'http.portBusy': 'Port {port} for commands from the Miniserver is in use', 'http.portBusy.do': 'Stop the other program or change the port in the settings.',
+  'http.portBusy': 'Port {port} for commands from the Miniserver is in use', 'http.portBusy.do': 'Stop the other program. With Docker you can also choose another port with the variable COMMAND_PORT.',
   'store.readOnly': 'Settings cannot be saved', 'store.readOnly.do': 'The data folder {dir} is not writable. Check permissions and free space.',
 
   'test.ok': 'Works', 'test.partly': 'Fine so far, one step is still missing', 'test.bad': 'It does not work yet',

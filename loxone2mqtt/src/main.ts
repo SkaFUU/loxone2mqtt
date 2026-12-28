@@ -23,7 +23,7 @@ function localAddresses(): string[] {
 const bridge = new Bridge({
   dir: path.resolve(env.DATA_DIR ?? 'data'), version, mode: token ? 'app' : 'docker',
   ...(token ? { access: { url: 'http://supervisor', token }, haUrl: 'ws://supervisor/core/websocket' } : {}),
-  hasUiPassword: !!env.UI_PASSWORD, localAddresses,
+  hasUiPassword: !!env.UI_PASSWORD, localAddresses, commandPort: Number(env.COMMAND_PORT) || 8098,
 });
 const here = path.join(import.meta.dirname, 'ui');
 const web = new Web({

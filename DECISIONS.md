@@ -17,3 +17,16 @@ Decisions taken without asking, newest topics at the end. Each can be changed la
 11. **The Miniserver may use its self-signed address without certificate check** only if the user ticks it.
 12. **Entities of the `loxone` integration are not offered** for the way to Loxone, they come from there.
 13. **Repository address** in `repository.yaml` and `config.yaml` is a placeholder for the likely GitHub location; nothing has been published.
+14. **The command port in the settings is the one the Miniserver sees.** The program always listens on `COMMAND_PORT` (8098),
+    so a container can map it to any other port.
+15. **Without a Supervisor "automatic" access means manual**, since there is nobody to ask.
+16. **Selections as a number count from 1.** Numbers once given out keep their meaning; new or renamed options get the next number.
+17. **A new target temperature from Home Assistant** sets the comfort temperature while the timer runs, and the manual temperature in manual mode.
+18. **Switching a lighting controller on uses the last mood**, or the first one that is not "off".
+19. **The colour temperature is not written while a lamp is off**, because that would switch it on.
+20. **Alarm systems that need a code are only displayed.** We could arm but never disarm them.
+21. **A template counts as imported** as soon as a command from it arrives, even if nobody confirmed it.
+22. **Keys survive deselecting**, so templates already imported work again later. An own input that changes its type gets a new key.
+23. **The backup from the settings page contains the template key but no passwords.** Without the key, imported templates would stop working.
+24. **Every press of a button counts**, with at most 10 waiting.
+25. **The README exists in German and English**, the checklist for the real Miniserver only in German.
