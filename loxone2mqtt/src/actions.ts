@@ -102,8 +102,7 @@ export class Actions {
 
   private async testMqtt(x: Raw): Promise<TestResult> {
     const c = this.b.cfg.mqtt;
-    const mode = x.mode === 'manual' ? 'manual' : 'auto';
-    if (mode === 'auto' && !this.b.opt.access) fail('mqtt.noHost');
+    const mode = x.mode === 'manual' || !this.b.opt.access ? 'manual' : 'auto';
     await this.b.mqtt.test({
       mode, host: text(x.host), port: validPort(x.port) ? x.port : 1883, user: text(x.user), tls: x.tls === true, baseTopic: c.baseTopic,
       password: this.password(x.password, this.b.stores.secrets.data.mqttPassword), clientId: `loxone2mqtt_test_${randomBytes(4).toString('hex')}`,

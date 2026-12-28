@@ -120,7 +120,7 @@ export function Devices() {
     <div class="page">
       <div class="page-head">
         <div><h1>{t('page.devices')}</h1><p class="muted">{t('devices.intro')}</p></div>
-        <Button kind={n ? 'plain' : 'primary'} icon="plus" onClick={() => openFlow({ kind: 'own' })}>{t('devices.own')}</Button>
+        <Button kind={n || !s.list.length ? 'plain' : 'primary'} icon="plus" onClick={() => openFlow({ kind: 'own' })}>{t('devices.own')}</Button>
       </div>
       <div class="filters">
         <div class="search"><Icon name="search" size={18} />
@@ -137,7 +137,7 @@ export function Devices() {
       </div>
       {s.list.length === 0 ? (
         <div class="empty"><Icon name="devices" size={40} /><h2>{t('devices.none')}</h2><p class="muted">{t('devices.noneText')}</p>
-          <Button icon="settings" onClick={() => go('settings')}>{t('todo.go.settings')}</Button></div>
+          <Button kind="primary" icon="settings" onClick={() => go('settings')}>{t('todo.go.settings')}</Button></div>
       ) : shown.length === 0 ? (
         <div class="empty"><Icon name="search" size={40} /><h2>{t('devices.noMatch')}</h2>
           <Button icon="close" onClick={() => change(EMPTY)}>{t('devices.resetFilter')}</Button></div>

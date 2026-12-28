@@ -56,8 +56,11 @@ function useDetails(id: string): [ItemDetails | null, ReturnType<typeof useActio
 }
 
 export function TestView({ r }: { r: TestResult }) {
+  // On a phone the result would otherwise appear below the edge of the screen.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => box.current?.scrollIntoView({ block: 'nearest' }), []);
   return (
-    <div class="test" role="status">
+    <div class="test" role="status" ref={box}>
       <Notice kind={r.ok ? 'ok' : 'warn'} msg={r.msg} />
       {r.steps.length > 0 && <ul class="steps">{r.steps.map((s, i) => (
         <li key={i} class={s.state}><Icon name={s.state === 'ok' ? 'check' : s.state === 'fail' ? 'close' : 'info'} size={16} />

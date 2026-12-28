@@ -151,12 +151,12 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
   }
   mqttConfig(): MqttConfig | null {
     const c = this.cfg.mqtt;
-    if (c.mode === 'auto' && !this.opt.access) return null;
-    return { mode: c.mode, host: c.host, port: c.port, user: c.user, tls: c.tls, baseTopic: c.baseTopic, password: this.stores.secrets.data.mqttPassword, clientId: `loxone2mqtt_${this.cfg.bridgeId}` };
+    // Without a Supervisor there is nothing automatic, whatever is stored (fresh Docker installation, backup of the app).
+    return { mode: this.opt.access ? c.mode : 'manual', host: c.host, port: c.port, user: c.user, tls: c.tls, baseTopic: c.baseTopic, password: this.stores.secrets.data.mqttPassword, clientId: `loxone2mqtt_${this.cfg.bridgeId}` };
   }
   haConfig(): HaConfig | null {
     const c = this.cfg.ha;
-    if (c.mode === 'auto') return this.opt.haUrl && this.opt.access ? { url: this.opt.haUrl, token: this.opt.access.token, auto: true } : null;
+    if (c.mode === 'auto' && this.opt.haUrl && this.opt.access) return { url: this.opt.haUrl, token: this.opt.access.token, auto: true };
     return c.url ? { url: c.url, token: this.stores.secrets.data.haToken, auto: false } : null;
   }
 

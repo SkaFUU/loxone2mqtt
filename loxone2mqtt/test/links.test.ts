@@ -1,6 +1,8 @@
 // Home Assistant -> Loxone, on both ways.
 import assert from 'node:assert/strict';
+import * as fs from 'node:fs';
 import * as net from 'node:net';
+import * as path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { HA, LOX } from '../src/app.ts';
 import type { ExportInfo, ItemDetails, PreviewLine, TestResult } from '../src/shared/types.ts';
@@ -336,4 +338,18 @@ describe('with templates', () => {
     assert.equal(await w.sim.output('Steckdose Küche', 1), 404);
     await until('equal', () => w.sim.find('Steckdose Küche').states!.active === Number(w.ha.state('switch.steckdose_kueche') === 'on'));
   });
+});
+
+test('without a Supervisor the stored addresses count, even if the way was never chosen', async () => {
+  const w = await World.create();
+  try {
+    await w.bridge.close();
+    const f = path.join(w.dir, 'config.json');
+    const c = JSON.parse(fs.readFileSync(f, 'utf8'));
+    c.mqtt.mode = c.ha.mode = 'auto';
+    fs.writeFileSync(f, JSON.stringify(c));
+    await w.boot();
+    const r = await w.do<{ ok: boolean }>('mqtt/test', { mode: 'auto', host: '127.0.0.1', port: w.broker.port, user: w.broker.user, password: null });
+    assert.equal(r.ok, true);
+  } finally { await w.close(); }
 });
