@@ -255,6 +255,8 @@ export class SimHa {
         if (d.color_temp_kelvin) a.color_temp_kelvin = d.color_temp_kelvin;
         break;
       case 'turn_off': e.state = 'off'; if ('brightness' in a) a.brightness = null; break;
+      case 'alarm_arm_away': e.state = 'armed_away'; break;
+      case 'alarm_disarm': e.state = 'disarmed'; break;
       case 'press': return;
       case 'select_option': e.state = String(d.option); break;
       case 'set_value': e.state = String(d.value); break;

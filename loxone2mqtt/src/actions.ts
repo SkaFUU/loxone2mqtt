@@ -6,7 +6,7 @@ import type {
   Candidate, ExportFile, ExportInfo, Item, ItemDetails, Msg, PointInfo, PreviewLine, Settings, TestResult, Way,
 } from './shared/types.ts';
 import { HA, LOX, OWN, xmlCapable, type Bridge, type End } from './app.ts';
-import { cleanConfig, cleanOwn, validPort, validTopic, type Link, type StoredExport } from './config.ts';
+import { cleanConfig, cleanOwn, newKey, validPort, validTopic, type Link, type StoredExport } from './config.ts';
 import { haSocketUrl } from './ha/client.ts';
 import { parseAddress } from './loxone/protocol.ts';
 import { blockPort, similarity } from './mapping/blocks.ts';
@@ -347,7 +347,7 @@ export class Actions {
     }
     const old = text(x.id);
     const id = old.startsWith(OWN) && b.cfg.own[old.slice(OWN.length)] ? old : OWN + randomBytes(5).toString('hex');
-    const before = b.cfg.own[id.slice(OWN.length)];
+    const before = b.cfg.own[id.slice(OWN.length)], typeBefore = b.ends(id)[0]?.type;
     delete o.id;
     b.cfg.own[id.slice(OWN.length)] = o;
     b.readOwn();
@@ -360,7 +360,14 @@ export class Actions {
       const first = Object.values(link.points).find((p) => p.active);
       const ch = [...ends.keys()][0];
       if (!same && first && ch) now.points = { [ch]: first };
-      b.cfg.links[id] = { ...now, way: link.way, ...(link.off ? { off: true as const } : {}) };
+      const type = ends.get(ch ?? '')?.type;
+      const other = typeBefore !== undefined && type !== undefined && type !== typeBefore;
+      if (other && link.way === 'direct') delete b.cfg.links[id];
+      else {
+        // An on/off value in the old template would misread a number, so another type gets a new key.
+        if (other && ch) now.points = { [ch]: { active: first !== undefined, key: newKey() } };
+        b.cfg.links[id] = { ...now, way: link.way, ...(link.off ? { off: true as const } : {}) };
+      }
     }
     b.selectionChanged();
     b.flush();
