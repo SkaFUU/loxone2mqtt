@@ -78,6 +78,8 @@ export interface ExportInfo {
 export interface Settings {
   lang: 'auto' | 'de' | 'en';
   autoAdopt: boolean;
+  /** Also offer diagnostic values of Home Assistant devices, e.g. signal strength. */
+  showDiagnostic: boolean;
   loxone: { address: string; user: string; hasPassword: boolean; ignoreCertificate: boolean };
   mqtt: {
     mode: 'auto' | 'manual'; host: string; port: number; user: string; hasPassword: boolean; tls: boolean;
