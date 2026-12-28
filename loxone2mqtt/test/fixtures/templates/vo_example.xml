@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<VirtualOut Title="Example" Comment="" Address="http://192.0.2.10:8080" CmdInit="" CloseAfterSend="true" CmdSep=";">
+	<Info templateType="3" minVersion="12021201"/>
+	<VirtualOutCmd Title="Switch" Comment="" CmdOnMethod="GET" CmdOffMethod="GET" CmdOn="/switch/on" CmdOnHTTP="" CmdOnPost="" CmdOff="/switch/off" CmdOffHTTP="" CmdOffPost="" CmdAnswer="" HintText="" Analog="false" Repeat="0" RepeatRate="0"/>
+	<VirtualOutCmd Title="Level" Comment="" CmdOnMethod="GET" CmdOffMethod="GET" CmdOn="/level/&lt;v&gt;" CmdOnHTTP="" CmdOnPost="" CmdOff="" CmdOffHTTP="" CmdOffPost="" CmdAnswer="" HintText="" Analog="true" Repeat="0" RepeatRate="0" SourceValHigh="100" DestValHigh="100"/>
+</VirtualOut>

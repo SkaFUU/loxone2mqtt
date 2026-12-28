@@ -1,0 +1,31 @@
+{
+  "name": "loxone2mqtt",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Two-way bridge between a Loxone Miniserver and Home Assistant",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-timeout=60000 \"test/*.test.ts\"",
+    "demo": "node test/sim/demo.ts"
+  },
+  "dependencies": {
+    "mqtt": "^5.18.1",
+    "preact": "^11.3.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/ws": "^8.18.2",
+    "aedes": "^2.2.1",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2"
+  }
+}
