@@ -1,0 +1,339 @@
+// Home Assistant -> Loxone, on both ways.
+import assert from 'node:assert/strict';
+import * as net from 'node:net';
+import { after, before, describe, test } from 'node:test';
+import { HA, LOX } from '../src/app.ts';
+import type { ExportInfo, ItemDetails, PreviewLine, TestResult } from '../src/shared/types.ts';
+import { U, until } from './helpers.ts';
+import { freeUdpPort, World } from './world.ts';
+
+const SOCKET = `${HA}switch.steckdose_kueche`, LAMP = `${HA}light.stehlampe`, LOCK = `${HA}lock.haustuer`, OUTSIDE = `${HA}sensor.aussen`, SCENE = `${HA}scene.kino`, WINDOW = `${HA}binary_sensor.fenster`;
+
+describe('directly connected', () => {
+  let w: World;
+  const block = () => w.sim.find('Steckdose Küche');
+  const direct = (id: string, points: Record<string, string>, confirmed = false) => w.do('link/save', { id, way: 'direct', confirmed, points: Object.entries(points).map(([ch, uuid]) => ({ ch, uuid, active: true })) });
+  const switched = () => w.ha.calls.filter((c) => c.entity === 'switch.steckdose_kueche').length;
+  before(async () => { w = await World.create(); });
+  after(() => w.close());
+
+  test('suggests the block with the same name first and only fitting types', async () => {
+    const d = await w.do<ItemDetails>('item/details', { id: SOCKET });
+    assert.equal(d.candidates.on![0]!.uuid, U.socket);
+    assert.ok(d.candidates.on!.every((c) => c.type === 'Switch'));
+    assert.ok(!d.candidates.on!.some((c) => c.uuid === U.secured));
+    await assert.rejects(direct(SOCKET, { on: U.dimmer }), /link.badBlock/);
+    await assert.rejects(direct(SOCKET, {}), /link.nothing/);
+  });
+
+  test('the socket is switched from both sides', async () => {
+    w.ha.set('switch.steckdose_kueche', 'on');
+    await until('known', () => w.bridge.ha.states.get('switch.steckdose_kueche')?.state === 'on');
+    await direct(SOCKET, { on: U.socket });
+    // The real device decides: Loxone follows it, not the other way round.
+    await until('Loxone follows', () => block().states!.active === 1);
+    assert.equal(switched(), 0);
+    w.sim.set('Steckdose Küche', 'active', 0);
+    await until('switched from Loxone', () => w.ha.state('switch.steckdose_kueche') === 'off');
+    w.ha.call('switch.steckdose_kueche', 'turn_on');
+    await until('switched in Home Assistant', () => block().states!.active === 1);
+    assert.equal(w.item(SOCKET).status, 'ok');
+    assert.equal(w.item(SOCKET).linkedTo, LOX + U.socket);
+    const t = await w.do<TestResult>('item/test', { id: SOCKET });
+    assert.ok(t.ok, JSON.stringify(t));
+  });
+
+  test('[L29] no loops: one operation, one command', async () => {
+    await w.calm();
+    const n = switched(), r = w.sim.received.filter((c) => c.includes(U.socket)).length;
+    w.sim.set('Steckdose Küche', 'active', 0);
+    await until('off', () => w.ha.state('switch.steckdose_kueche') === 'off');
+    await w.calm();
+    assert.equal(switched(), n + 1);
+    assert.equal(w.sim.received.filter((c) => c.includes(U.socket)).length, r);
+    w.ha.call('switch.steckdose_kueche', 'turn_on');
+    await until('on', () => block().states!.active === 1);
+    await w.calm();
+    assert.equal(switched(), n + 1);
+    assert.equal(w.sim.received.filter((c) => c.includes(U.socket)).length, r + 1);
+  });
+
+  test('[L29] fast switching and slow devices settle on the last wish', async () => {
+    w.ha.faults.delay = 60;
+    for (const v of [0, 1, 0, 1, 0]) { w.sim.set('Steckdose Küche', 'active', v); await new Promise((r) => setTimeout(r, 25)); }
+    await w.calm();
+    await until('off on both sides', () => w.ha.state('switch.steckdose_kueche') === 'off' && block().states!.active === 0);
+    const n = switched();
+    await w.calm();
+    assert.equal(switched(), n);
+    w.ha.faults.delay = 0;
+  });
+
+  test('a connected block does not appear in Home Assistant a second time', async () => {
+    assert.equal(w.item(LOX + U.socket).status, 'linked');
+    await w.add(LOX + U.socket);
+    await w.calm();
+    assert.deepEqual(w.broker.configs(), []);
+    await assert.rejects(direct(`${HA}switch.buero`, { on: U.socket }), /link.blockUsed/);
+  });
+
+  test('[L30] after a restart of each party the real state applies and nothing is switched', async () => {
+    const n = switched();
+    // While the bridge is away, both sides move apart.
+    await w.bridge.close();
+    w.ha.set('switch.steckdose_kueche', 'on');
+    block().states!.active = 0;
+    await w.boot();
+    await until('Loxone follows', () => block().states!.active === 1);
+    w.sim.dropAll();
+    await until('gone', () => !w.bridge.lox.online);
+    block().states!.active = 0;
+    await until('Loxone follows again', () => block().states!.active === 1);
+    await w.ha.stop();
+    await until('Home Assistant away', () => !w.bridge.ha.online);
+    assert.equal(w.item(SOCKET).status, 'waiting');
+    w.ha.entities.get('switch.steckdose_kueche')!.state = 'off';
+    await w.ha.start();
+    await until('Loxone follows Home Assistant', () => block().states!.active === 0);
+    await w.calm();
+    assert.equal(switched(), n);
+  });
+
+  test('a refused or ignored command is shown and Loxone goes back', async () => {
+    w.ha.faults.refuse = new Set(['switch.steckdose_kueche']);
+    w.sim.set('Steckdose Küche', 'active', 1);
+    await until('shown', () => w.item(SOCKET).problem?.code === 'item.haNotAccepted');
+    await until('back', () => block().states!.active === 0);
+    w.ha.faults = { deaf: new Set(['switch.steckdose_kueche']) };
+    w.sim.set('Steckdose Küche', 'active', 1);
+    await until('back again', () => block().states!.active === 0);
+    w.ha.faults = {};
+    w.sim.set('Steckdose Küche', 'active', 1);
+    await until('works again', () => w.ha.state('switch.steckdose_kueche') === 'on' && w.item(SOCKET).status === 'ok');
+  });
+
+  test('brightness, sensor and scene', async () => {
+    await direct(LAMP, { on: U.lamp, brightness: U.dimmer });
+    await until('off', () => w.sim.find('Lampe').states!.active === 0 && w.sim.find('Spots').states!.position === 0);
+    w.sim.set('Spots', 'position', 60);
+    await until('60 %', () => w.ha.entities.get('light.stehlampe')!.attributes.brightness === 153 && w.sim.find('Lampe').states!.active === 1);
+    await direct(OUTSIDE, { value: U.slider });
+    // The slider begins at 30: the block shows what it can, and that is no fault.
+    await until('limited', () => w.sim.find('Sollwert Boiler').states!.value === 30);
+    w.sim.set('Sollwert Boiler', 'value', 44);
+    await until('a pure display goes back', () => w.sim.find('Sollwert Boiler').states!.value === 30);
+    await direct(SCENE, { press: U.bell });
+    const n = w.ha.calls.length;
+    for (let i = 0; i < 2; i++) { w.sim.set('Gong', 'active', 1); w.sim.set('Gong', 'active', 0); await w.calm(); }
+    assert.deepEqual(w.ha.calls.slice(n).map((c) => c.service), ['scene.turn_on', 'scene.turn_on']);
+  });
+
+  test('[L36] a lock needs a confirmation', async () => {
+    await assert.rejects(direct(LOCK, { lock: U.viSwitch }), /link.confirm/);
+    await direct(LOCK, { lock: U.viSwitch }, true);
+    await until('locked', () => w.sim.find('VI Steckdose Büro').states!.active === 1);
+    w.sim.set('VI Steckdose Büro', 'active', 0);
+    await until('unlocked', () => w.ha.state('lock.haustuer') === 'unlocked');
+  });
+
+  test('[L23] an entity with a new id stays connected', async () => {
+    w.ha.rename('switch.steckdose_kueche', 'switch.kaffee');
+    await until('followed', () => { w.bridge.flush(); return w.bridge.items.get(`${HA}switch.kaffee`)?.selected; });
+    w.sim.set('Steckdose Küche', 'active', 0);
+    await until('off', () => w.ha.state('switch.kaffee') === 'off');
+    w.ha.rename('switch.kaffee', 'switch.steckdose_kueche');
+    await until('back', () => { w.bridge.flush(); return w.bridge.items.get(SOCKET)?.selected; });
+  });
+
+  test('disconnecting gives the block back', async () => {
+    const p = await w.do<PreviewLine[]>('select/preview', { add: [], remove: [SOCKET] });
+    assert.equal(p[0]!.note?.code, 'preview.back');
+    await w.drop(SOCKET);
+    assert.equal(w.item(LOX + U.socket).status, 'off');
+    const n = w.ha.calls.length;
+    w.sim.set('Steckdose Küche', 'active', 1);
+    await w.calm();
+    assert.equal(w.ha.calls.length, n);
+  });
+});
+
+describe('with templates', () => {
+  let w: World;
+  const input = (title: string) => w.sim.udpInputs.find((i) => i.title === title)?.value;
+  before(async () => { w = await World.create(); });
+  after(() => w.close());
+
+  test('the socket reports its state and is switched', async () => {
+    assert.ok((await w.add(SOCKET)).exportNeeded);
+    assert.equal(w.item(SOCKET).problem?.code, 'item.noExport');
+    assert.ok(w.bridge.meta().todos.some((t) => t.kind === 'export'));
+    const e = await w.do<ExportInfo>('export/create', { scope: 'new' });
+    assert.deepEqual(e.files.map((f) => [f.name, f.count]), [['VIU_Loxone2MQTT_1.xml', 1], ['VO_Loxone2MQTT_1.xml', 1]]);
+    assert.equal(w.item(SOCKET).problem?.code, 'item.noImport');
+    for (const f of e.files) w.sim.importTemplate(w.api.file(e.id, f.name)!);
+    await w.do('export/confirm', { id: e.id });
+    await until('state', () => input('Steckdose Küche') === 0);
+    assert.equal(w.item(SOCKET).status, 'ok');
+    let t = await w.do<TestResult>('item/test', { id: SOCKET });
+    assert.equal(t.msg.code, 'test.partly');
+    assert.equal(await w.sim.output('Steckdose Küche', 1), 200);
+    await until('on', () => w.ha.state('switch.steckdose_kueche') === 'on' && input('Steckdose Küche') === 1);
+    t = await w.do<TestResult>('item/test', { id: SOCKET });
+    assert.ok(t.ok, JSON.stringify(t));
+    w.ha.call('switch.steckdose_kueche', 'turn_off');
+    await until('off', () => input('Steckdose Küche') === 0);
+  });
+
+  test('[L15] on/off values hold: the template uses an analog value', () => {
+    const e = w.bridge.cfg.exports[0]!;
+    const xml = w.api.file(e.id, e.files[0]!.name)!;
+    assert.match(xml, /Check="[a-z0-9]{8}=\\v"/);
+    assert.match(xml, /<VirtualInUdpCmd[^>]* Analog="true"/);
+  });
+
+  test('[L29] the echo of a status causes no command', async () => {
+    const n = w.ha.calls.length;
+    await w.sim.output('Steckdose Küche', 0);
+    await w.calm();
+    assert.equal(w.ha.calls.length, n);
+  });
+
+  test('only released devices with the right key, nothing else', async () => {
+    const o = w.sim.httpOutputs[0]!;
+    const get = async (p: string, method = 'GET') => (await fetch(o.address + p, { method })).status;
+    const n = w.ha.calls.length;
+    assert.equal(await get('/'), 404);
+    assert.equal(await get('/api/log'), 404);
+    assert.equal(await get(o.on.replace(/c\/[^/]+/, 'c/falsch')), 404);
+    assert.equal(await get(o.on, 'POST'), 404);
+    assert.equal(await get(o.on.replace(/[^/]+$/, 'abc')), 400);
+    assert.equal(w.ha.calls.length, n);
+  });
+
+  test('a lamp is split into on/off and brightness, a scene gets a command only', async () => {
+    await w.add(LAMP, SCENE, OUTSIDE, WINDOW);
+    const plan = await w.do<{ new: string[]; all: string[] }>('export/plan');
+    assert.equal(plan.new.length, 4);
+    assert.equal(plan.all.length, 5);
+    const e = await w.export();
+    assert.deepEqual(e.files.map((f) => f.count), [4, 3]);
+    await until('value', () => input('Außentemperatur') === 7.5 && input('Fenster Bad') === 0);
+    await w.sim.output('Wohnzimmer Stehlampe Helligkeit', 50);
+    await until('50 %', () => input('Wohnzimmer Stehlampe Helligkeit') === 50 && input('Wohnzimmer Stehlampe Ein/Aus') === 1);
+    const n = w.ha.calls.length;
+    await w.sim.output('Wohnzimmer Kino', 1);
+    await w.sim.output('Wohnzimmer Kino', 1);
+    await until('twice', () => w.ha.calls.length === n + 2);
+    w.ha.set('sensor.aussen', '-3.25');
+    await until('negative', () => input('Außentemperatur') === -3.25);
+  });
+
+  test('[L31] every export has its own file name', async () => {
+    await assert.rejects(w.do('export/create', { scope: 'new' }), /export.none/);
+    await w.do('export/create', { scope: 'all' });
+    const names = w.bridge.cfg.exports.flatMap((e) => e.files.map((f) => f.name));
+    assert.equal(new Set(names).size, names.length);
+    assert.equal(names.length, 6);
+  });
+
+  test('[L20] the second press of a button is not swallowed', async () => {
+    const n = w.ha.calls.length;
+    await Promise.all([1, 1, 1].map((v) => w.sim.output('Wohnzimmer Kino', v)));
+    await w.calm();
+    assert.equal(w.ha.calls.length, n + 3);
+  });
+
+  test('[L23] keys survive renaming, deselecting and a restart', async () => {
+    w.ha.set('switch.steckdose_kueche', 'off', { friendly_name: 'Kaffeemaschine' });
+    await w.drop(SOCKET);
+    assert.equal(await w.sim.output('Steckdose Küche', 1), 404);
+    assert.equal(w.ha.state('switch.steckdose_kueche'), 'off');
+    await w.restart();
+    assert.equal((await w.add(SOCKET)).exportNeeded, false);
+    assert.equal(await w.sim.output('Steckdose Küche', 1), 200);
+    await until('on', () => input('Steckdose Küche') === 1);
+  });
+
+  test('[L30] after a reconnect all values are sent again and nothing is switched', async () => {
+    const n = w.ha.calls.length;
+    for (const i of w.sim.udpInputs) i.value = null;
+    w.sim.dropAll();
+    await until('all again', () => w.sim.udpInputs.every((i) => i.value !== null));
+    await w.calm();
+    assert.equal(w.ha.calls.length, n);
+  });
+
+  test('[L37] start-up values of the Miniserver switch nothing', async () => {
+    w.bridge.opt.tuning!.grace = 60_000;
+    w.sim.dropAll();
+    await until('back', () => !w.bridge.lox.online);
+    await until('online', () => w.bridge.lox.online);
+    const n = w.ha.calls.length;
+    assert.equal(await w.sim.output('Steckdose Küche', 0), 503);
+    assert.equal(await w.sim.output('Wohnzimmer Kino', 1), 503);
+    await w.calm();
+    assert.equal(w.ha.calls.length, n);
+    w.bridge.opt.tuning!.grace = 0;
+  });
+
+  test('[L19] status continues after an error of the UDP socket', async () => {
+    const x = w.bridge.xml as unknown as { socket: import('node:dgram').Socket };
+    x.socket.emit('error', new Error('ENETUNREACH'));
+    w.ha.set('sensor.aussen', '12');
+    await until('value', () => input('Außentemperatur') === 12);
+  });
+
+  test('a new port or address asks for a new export', async () => {
+    await w.do('settings/save', { xml: { udpPort: await freeUdpPort() } });
+    assert.equal(w.item(OUTSIDE).problem?.code, 'export.changed');
+    assert.ok((await w.do<{ new: string[] }>('export/plan')).new.length > 0);
+    await w.do('settings/save', { xml: { udpPort: w.sim.udpPort } });
+    assert.equal(w.item(OUTSIDE).status, 'ok');
+  });
+
+  test('a busy port is reported', async () => {
+    const s = net.createServer();
+    await new Promise<void>((r) => s.listen(0, () => r()));
+    const { port } = s.address() as net.AddressInfo;
+    await w.do('settings/save', { xml: { httpPort: port } });
+    await until('reported', () => w.bridge.meta().health.bridge.msg?.code === 'http.portBusy');
+    s.close();
+    await w.do('settings/save', { xml: { httpPort: w.httpPort } });
+    await until('fine again', () => w.bridge.meta().health.bridge.state === 'ok');
+  });
+
+  test('own inputs and outputs over MQTT', async () => {
+    const own = { name: 'PV Leistung', room: 'Garage', type: 'analog', unit: 'W', direction: 'both', link: { kind: 'mqtt', stateTopic: 'pv/status', commandTopic: 'pv/limit', path: 'p.now' } };
+    await assert.rejects(w.do('own/save', { ...own, link: { ...own.link, stateTopic: 'pv/#' } }), /own.badTopic/);
+    await assert.rejects(w.do('own/save', { ...own, link: { ...own.link, commandTopic: 'loxone2mqtt/d/x/on/set' } }), /own.badTopic/);
+    await assert.rejects(w.do('own/save', { ...own, name: '' }), /own.incomplete/);
+    const { id } = await w.do<{ id: string }>('own/save', own);
+    await w.add(id);
+    await w.export('one', id);
+    await until('subscribed', () => w.bridge.mqtt.health.state === 'ok');
+    await w.calm();
+    await w.broker.publish('pv/status', '{"p":{"now":1234.5}}');
+    await until('in Loxone', () => input('Garage PV Leistung') === 1234.5);
+    await w.sim.output('Garage PV Leistung', 800);
+    await until('limit', () => w.broker.log.some((m) => m.topic === 'pv/limit' && /800/.test(m.payload)));
+    await w.do('own/delete', { id });
+    assert.ok(!w.bridge.items.has(id));
+  });
+
+  test('own input from one value of an entity', async () => {
+    const { id } = await w.do<{ id: string }>('own/save', { name: 'Lampe ist an', room: '', type: 'digital', unit: '', direction: 'toLoxone', link: { kind: 'entity', itemId: LAMP, ch: 'on' } });
+    await w.add(id);
+    const e = await w.export('one', id);
+    assert.deepEqual(e.files.map((f) => f.kind), ['in']);
+    await until('on', () => input('Lampe ist an') === 1);
+    await w.do('own/save', { id, name: 'Lampe an', room: '', type: 'digital', unit: '', direction: 'toLoxone', link: { kind: 'entity', itemId: LAMP, ch: 'on' } });
+    w.ha.call('light.stehlampe', 'turn_off');
+    await until('the imported input keeps working', () => input('Lampe ist an') === 0);
+  });
+
+  test('changing the way takes the commands over completely', async () => {
+    await w.do('link/save', { id: SOCKET, way: 'direct', points: [{ ch: 'on', uuid: U.socket, active: true }] });
+    assert.equal(await w.sim.output('Steckdose Küche', 1), 404);
+    await until('equal', () => w.sim.find('Steckdose Küche').states!.active === Number(w.ha.state('switch.steckdose_kueche') === 'on'));
+  });
+});
