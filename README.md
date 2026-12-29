@@ -22,8 +22,8 @@ Loxone2MQTT verbindet einen Loxone Miniserver und Home Assistant in beide Richtu
 Apps (früher Add-ons) gibt es nur mit Home Assistant OS.
 
 1. Installiere unter **Einstellungen → Apps** die App **Mosquitto broker**, starte sie und richte die Integration **MQTT** ein.
-2. Kopiere den Ordner `loxone2mqtt`, in dem die Datei `config.yaml` liegt, in den Ordner `addons` von Home Assistant. Das geht zum Beispiel mit der App **Samba share**. Die Unterordner `node_modules` und `dist` brauchst du nicht.
-3. Öffne den App-Store, wähle oben rechts im Menü **Nach Updates suchen** und installiere **Loxone2MQTT** unter den lokalen Apps. Das Bauen kann auf einem Raspberry Pi einige Minuten dauern.
+2. Öffne den App-Store, wähle oben rechts im Menü **Repositorys** und füge diese Adresse hinzu: `https://github.com/SkaFUU/loxone2mqtt`. Oder nimm den Link [Repository hinzufügen](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FSkaFUU%2Floxone2mqtt).
+3. Installiere **Loxone2MQTT** aus dem App-Store. Home Assistant baut die App dabei selbst, das kann auf einem Raspberry Pi einige Minuten dauern.
 4. Starte die App und schalte **In Seitenleiste anzeigen** ein.
 
 Den Zugang zu Home Assistant und MQTT holt sich die App selbst.

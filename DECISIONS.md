@@ -16,7 +16,8 @@ Decisions taken without asking, newest topics at the end. Each can be changed la
 10. **Without a password the plain Docker variant shows a reminder** (`UI_PASSWORD`). In the app variant only Ingress may open the UI.
 11. **The Miniserver may use its self-signed address without certificate check** only if the user ticks it.
 12. **Entities of the `loxone` integration are not offered** for the way to Loxone, they come from there.
-13. **Repository address** in `repository.yaml` and `config.yaml` is a placeholder for the likely GitHub location; nothing has been published.
+13. **The repository is public** at `github.com/SkaFUU/loxone2mqtt`, because Home Assistant installs apps from there. GitHub builds and starts the image on both
+    architectures after every push; Home Assistant builds its own.
 14. **The command port in the settings is the one the Miniserver sees.** The program always listens on `COMMAND_PORT` (8098),
     so a container can map it to any other port.
 15. **Without a Supervisor "automatic" access means manual**, since there is nobody to ask.

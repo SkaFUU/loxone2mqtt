@@ -1,0 +1,38 @@
+name: Check
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: loxone2mqtt
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+  image:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t loxone2mqtt loxone2mqtt
+      - name: Start it and open the user interface
+        run: |
+          docker run -d --name l2m -p 8099:8099 -p 8098:8098 loxone2mqtt
+          for i in $(seq 20); do curl -fs http://127.0.0.1:8099/healthz && ok=1 && break; sleep 1; done
+          docker logs l2m
+          test "$ok" = 1
+          curl -fs http://127.0.0.1:8099/ | grep -q Loxone2MQTT
+          docker stop l2m
+          test "$(docker inspect -f '{{.State.ExitCode}}' l2m)" = 0
