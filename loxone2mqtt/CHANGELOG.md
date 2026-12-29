@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
 
 - After switching several times in quick succession, a change at the device reaches Loxone soon and without a wrong "not accepted" message
 - Attributes such as "0x00158d0001" are offered as text instead of a number that never arrives

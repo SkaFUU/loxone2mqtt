@@ -2,7 +2,7 @@
 
 Diese Anleitung beginnt bei einem frisch installierten Home Assistant und endet mit Geräten, die du von beiden Seiten bedienen kannst.
 
-> **Bitte zuerst lesen:** Loxone2MQTT 0.2.0 ist eine frühe Testversion. Installation und Start in Home Assistant sind mit Version 0.1.0 geprüft (Home Assistant 2026.12.3), das Zusammenspiel mit Loxone aber nur an einem nachgebauten Miniserver. Mit einem echten bist du einer der Ersten. Teste deshalb zuerst mit den harmlosen Testschaltern aus dieser Anleitung und lass Türen, Tore, Schlösser und Alarmanlage vorerst weg.
+> **Bitte zuerst lesen:** Loxone2MQTT 0.2.1 ist eine frühe Testversion. Installation und Start in Home Assistant sind mit Version 0.1.0 geprüft (Home Assistant 2026.12.3), das Zusammenspiel mit Loxone aber nur an einem nachgebauten Miniserver. Mit einem echten bist du einer der Ersten. Teste deshalb zuerst mit den harmlosen Testschaltern aus dieser Anleitung und lass Türen, Tore, Schlösser und Alarmanlage vorerst weg.
 
 **So hängt alles zusammen:** Loxone2MQTT läuft in Home Assistant und spricht über das Netzwerk mit dem Miniserver. Seine Geräte meldet es über MQTT an Home Assistant. MQTT ist ein Nachrichtendienst, die Zentrale dafür heißt **Mosquitto**.
 

@@ -8,7 +8,7 @@ Loxone2MQTT verbindet einen Loxone Miniserver und Home Assistant in beide Richtu
 - **Home Assistant → Loxone:** Ausgewählte Geräte werden direkt mit einem vorhandenen Baustein verbunden oder kommen als fertige Vorlage nach Loxone Config.
 - **Eigene Ein- und Ausgänge:** Du legst sie in der Oberfläche an und verknüpfst sie mit einem Home-Assistant-Gerät, einem seiner Attribute oder einem MQTT-Thema.
 
-> **Stand:** Version 0.2.0 ist nur gegen einen nachgebauten Miniserver getestet. Das Docker-Image baut und startet auf amd64 und aarch64. Als App in Home Assistant 2026.12.3 startete Version 0.1.0 und verband sich von selbst mit MQTT und Home Assistant. An einem echten Miniserver und in Loxone Config hat sie noch niemand ausprobiert. Geh beim ersten Mal nach der [Checkliste](CHECKLIST.md) vor.
+> **Stand:** Version 0.2.1 ist nur gegen einen nachgebauten Miniserver getestet. Das Docker-Image baut und startet auf amd64 und aarch64. Als App in Home Assistant 2026.12.3 startete Version 0.1.0 und verband sich von selbst mit MQTT und Home Assistant. An einem echten Miniserver und in Loxone Config hat sie noch niemand ausprobiert. Geh beim ersten Mal nach der [Checkliste](CHECKLIST.md) vor.
 
 ## Was du brauchst
 
