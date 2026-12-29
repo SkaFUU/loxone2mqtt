@@ -67,7 +67,6 @@ Ergänzend gelten [DECISIONS.md](../DECISIONS.md) (Entscheidungen) und [LESSONS.
 - **O2** Es fehlen: Generation und Firmware des Miniservers, eine echte `LoxAPP3.json` und eine in Loxone Config gespeicherte Vorlage zum Vergleich. Vor dem Einchecken sind private Angaben zu entfernen.
 - **O3** Die Menünamen von Loxone Config in der Oberfläche sind nicht bestätigt.
 - **O12** Der Healthcheck mit geändertem `UI_PORT` ist nur am Code geprüft, nicht in einem laufenden Container.
-- **O13** Direkte Verbindung: Wird in Loxone schnell aus, ein, aus geschaltet und meldet das Gerät nur den Endstand, übernimmt Loxone eine Änderung am Gerät in den nächsten 5 Sekunden erst nach deren Ablauf. Dazu bleibt die Meldung „Befehl nicht angenommen“ bis zur nächsten Änderung stehen, obwohl beide Seiten gleich sind (`src/direct.ts`).
-- **O14** Attribute mit Hex-Texten wie „0x00158d0001“ werden als Zahl statt als Text vorgeschlagen und liefern dann keinen Wert (`src/mapping/attributes.ts`).
-- **O15** Der Filter für geheime Attribute versteckt harmlose wie `session_energy`, `session_duration` und `barcode`. Umgekehrt bietet er `api_keys`, `keys`, `codes`, `pins`, `authentication` und `webhook_id` noch an, wenn sie einen einzelnen Wert enthalten.
-- **O16** „2026H1“, „2026W3“, „29 décembre“ und „10 a.m.“ werden noch als Zahl gelesen (`src/own.ts`).
+- **O17** Direkte Verbindung: Ignoriert ein Gerät nach schnellem Aus, Ein, Aus nur den letzten Befehl, zeigt Loxone den tatsächlichen Zustand, aber ohne Meldung. Von einem Schalten am Gerät ist das nicht zu unterscheiden.
+- **O18** Direkte Verbindung: Antwortet ein Gerät sehr ungleichmäßig (etwa nach 0,7 s und dann erst nach 3,5 s), zeigt Loxone nach schnellem Schalten kurz den falschen Zustand und dann den richtigen. Das Gerät wird nicht falsch geschaltet. Bei langsamen Geräten kann eine Änderung am Gerät direkt danach weiterhin fast 5 s bis Loxone brauchen.
+- **O19** Ausgeschriebene Monatsnamen weiterer Sprachen, etwa „29 januari“, gelten als Zahl mit Einheit (`src/own.ts`).
