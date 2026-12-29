@@ -210,6 +210,17 @@ Schau zuerst in LoxOnMQTT auf die **Übersicht**. Dort steht, welche Verbindung 
 
 Gibt es eine neue Version, zeigt Home Assistant sie unter **Einstellungen** an. Mach vorher eine Sicherung. Deine Auswahl und die Verbindungen bleiben beim Update erhalten.
 
+### Umstieg von Loxone2MQTT
+
+Bis Version 0.2.1 hieß LoxOnMQTT noch Loxone2MQTT. Für Home Assistant ist es eine neue App, deshalb geht der Umstieg einmalig von Hand. In Loxone Config ist nichts zu ändern.
+
+1. Öffne **Loxone2MQTT** und lade unter **Einstellungen → Sicherung** mit **Herunterladen** deine Sicherung herunter. Sie enthält keine Passwörter.
+2. Stoppe Loxone2MQTT und deinstalliere es. Lösche danach unter **Repositorys** die alte Adresse.
+3. Installiere LoxOnMQTT wie in Schritt 5.
+4. Geh durch die Einrichtung wie in Schritt 6, mit derselben Adresse und demselben Benutzer wie vorher. Wähle noch keine Geräte aus.
+5. Wähle unter **Einstellungen → Sicherung** den Punkt **Wiederherstellen** und nimm die Datei aus Punkt 1.
+6. Sieh deine Automationen und Dashboards kurz durch. Hast du Geräte in Home Assistant umbenannt oder Räumen zugeordnet, stelle das neu ein.
+
 ## Rückmeldung
 
 Klappt etwas nicht, [melde es auf GitHub](https://github.com/SkaFUU/loxonmqtt/issues/new/choose). Dafür brauchst du dort ein kostenloses Konto. Hilfreich sind:
