@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
+
+Still tested against a simulated Miniserver only, not yet on a real one or in Loxone Config.
 
 - Own inputs and outputs ask for a confirmation when an edit lets them operate a door, gate, lock or alarm system, and when their name says so
 - Connecting a device directly to a gate, door, lock or alarm system of the Miniserver needs a confirmation as well
