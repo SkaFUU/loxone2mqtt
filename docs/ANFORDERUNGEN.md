@@ -58,3 +58,19 @@ Ergänzend gelten [DECISIONS.md](../DECISIONS.md) (Entscheidungen) und [LESSONS.
 - **O1** Der Test am echten Miniserver und in Loxone Config steht aus, Ablauf in [CHECKLIST.md](../CHECKLIST.md). Bis dahin sind A1.1, A2.1, A2.3, A4.1 und A4.2 nur am nachgebauten Miniserver geprüft.
 - **O2** Es fehlen: Generation und Firmware des Miniservers, eine echte `LoxAPP3.json` und eine in Loxone Config gespeicherte Vorlage zum Vergleich. Vor dem Einchecken sind private Angaben zu entfernen.
 - **O3** Die Menünamen von Loxone Config in der Oberfläche sind nicht bestätigt.
+
+Mängel aus der Abnahme vom 29.12.2026 (Stand ae357b5, nicht bestanden). Pfade ab `loxone2mqtt/`.
+
+Wichtig, vor dem Test am echten Miniserver beheben:
+
+- **O4** (A3.3) Ein Schloss wird ohne Bestätigung schaltbar: eigenen Ein-/Ausgang mit einer Steckdose verbinden, dann über „Bearbeiten“ ein Schloss als Ziel wählen und speichern. Die Verknüpfung bleibt ohne Rückfrage aktiv, direkt und über Vorlage. Wird das Ziel sensibel, muss auch der Server eine Bestätigung verlangen oder die Verknüpfung bis dahin abschalten. Laut Code gilt das auch, wenn nur die Richtung auf Schreiben wechselt (nicht ausprobiert). Stellen: `src/actions.ts` `ownSave`, `ui/flows.tsx` `Own`.
+- **O5** (A3.3) Übliche Tor- und Türnamen gelten als harmlos: „Garagenöffner“, „Kellertor“, „Doppeltor“, „Tormotor“, „Türmotor“, „Garage öffnen“. Betrifft auch „Alle auswählen“ und die automatische Übernahme. Stelle: `src/mapping/common.ts` `GUARD`.
+
+Klein:
+
+- **O6** Ein Taster mit Visualisierungspasswort ist auswählbar und meldet „ok“, in Home Assistant erscheint aber nichts. Nicht auswählbar machen oder klar sagen, dass nichts übertragen wird. Stelle: `src/mapping/loxone.ts` `displayOnly`.
+- **O7** Ein eigener MQTT-Punkt mit dem Namen „Garagentor“ wird ohne Bestätigung aktiv, geprüft wird nur das Ziel. Stelle: `src/app.ts:643`.
+- **O8** Der Healthcheck fragt immer Port 8099 ab, auch wenn `UI_PORT` anders gesetzt ist. Nur am Code gesehen. Stelle: `Dockerfile:16`.
+- **O9** Nach einer Änderung des Basis-Themas bleibt `loxone2mqtt/bridge/status` auf dem Broker gespeichert.
+- **O10** (A3.3) Testlücke: Ohne den Schutz in „Alle auswählen“ (`ui/devices.tsx:84`) oder in der automatischen Übernahme (`src/app.ts:362`) bestehen trotzdem alle Tests.
+- **O11** Der Verbindungstest schickt gespeicherte Zugangsdaten auch an eine geänderte Adresse. Bei geänderter Adresse neu eingeben lassen. Nur am Code gesehen. Stelle: `src/actions.ts:88`.
