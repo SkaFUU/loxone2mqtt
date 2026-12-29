@@ -241,6 +241,11 @@ describe('clicking through', { skip: chrome ? false : 'no Chrome found' }, () =>
       assert.ok(at.y >= 0 && at.y + at.height <= height, 'the message is visible');
       assert.match(await notice.innerText(), /geänderte Adresse/);
       await look('refused');
+      await click('Verwerfen');
+      await fill('Adresse des Miniservers', '127.0.0.1:8');
+      await p.getByRole('button', { name: 'Speichern' }).waitFor();
+      assert.equal(await notice.count(), 0, 'the old message is gone');
+      await click('Verwerfen');
 
       assert.deepEqual(errors, []);
       for (const secret of [sim.password, broker.password, ha.token]) assert.ok(!output.includes(secret), 'secret in the log');

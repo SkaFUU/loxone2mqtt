@@ -4,7 +4,7 @@
 
 - Own inputs and outputs ask for a confirmation when an edit lets them operate a door, gate, lock or alarm system, and when their name says so
 - Connecting a device directly to a gate, door, lock or alarm system of the Miniserver needs a confirmation as well
-- More names of doors and gates are recognised, such as "Garagenöffner", "Garagentaster" or "Kellertor"
+- More names of doors and gates are recognised, such as "Garagenöffner", "Garagentaster" or "Kellertor". Switches named after a garage, a driveway or a yard ask as well, unless the name says light, socket or the like
 - An error while saving the settings is shown next to the save button
 - Stored passwords and tokens are no longer sent to a changed address, they have to be entered again
 - Protected push buttons can no longer be selected, because nothing of them arrived in Home Assistant

@@ -35,3 +35,4 @@ Decisions taken without asking, newest topics at the end. Each can be changed la
 27. **Stored passwords and tokens only go to the address they were entered for.** Another address, port or protocol needs them again, for the connection test, for saving and after restoring a backup.
 28. **A protected push button cannot be selected.** Protected blocks are only displayed, and a push button has nothing to display.
 29. **Connecting a device directly to a gate, door, lock or alarm system of the Miniserver needs the same confirmation**, because the device in Home Assistant then operates it. Editing the source of such a point asks again. A block that is only read asks nothing.
+30. **Whatever is named after a garage, a driveway or a yard counts as a gate**, unless its name says it is something else, such as a light, a socket or a pump. Lights and heating are recognised by their type. A switch called just "Garage" therefore asks once.

@@ -1,7 +1,7 @@
 // The one place that knows which values a Home Assistant entity offers to Loxone.
 // To support another domain, add an entry to DOMAINS at the end of this file.
 import type { Category, ItemValue, PointType } from '../shared/types.ts';
-import { clamp, looksGuarded, num, round, type V } from './common.ts';
+import { clamp, guardedDevice, num, round, type V } from './common.ts';
 
 export interface HaState { entity_id: string; state: string; attributes: Record<string, unknown> }
 export interface ServiceCall { domain: string; service: string; data?: Record<string, unknown> }
@@ -170,7 +170,7 @@ export function describeEntity(s: HaState, name: string, savedOptions?: string[]
   const p = DOMAINS[domainOf(s.entity_id)]!(s, savedOptions);
   const writable = p.channels.some((c) => c.write);
   return {
-    category: p.category, channels: p.channels, sensitive: p.sensitive === true || (writable && looksGuarded(`${name} ${s.entity_id.replace(/[._]/g, ' ')}`)),
+    category: p.category, channels: p.channels, sensitive: p.sensitive === true || (writable && guardedDevice(p.category, name, s.entity_id.slice(s.entity_id.indexOf('.') + 1))),
     value: s.state === 'unavailable' ? { code: 'unavailable' } : s.state === 'unknown' ? null : p.value?.(s) ?? null,
   };
 }

@@ -25,7 +25,7 @@ export function Settings() {
   const [mpw, setMpw] = useState<Secret>(null);
   const [token, setToken] = useState<Secret>(null);
   const [err, run] = useAction();
-  const [saveErr, runSave] = useAction();
+  const [saveErr, runSave, setSaveErr] = useAction();
   const app = m.mode === 'app';
   const dirty = JSON.stringify(v) !== JSON.stringify(m.settings) || pw !== null || mpw !== null || token !== null;
   const reset = () => { setPw(null); setMpw(null); setToken(null); };
@@ -73,7 +73,7 @@ export function Settings() {
       <Log />
       <p class="muted small center">Loxone2MQTT {m.version}</p>
       {dirty && <div class="applybar settings">{saveErr && <Notice msg={saveErr} />}<strong>{t('set.unsaved')}</strong>
-        <Button kind="quiet" onClick={() => { setV(m.settings); reset(); }}>{t('devices.discard')}</Button>
+        <Button kind="quiet" onClick={() => { setV(m.settings); reset(); setSaveErr(null); }}>{t('devices.discard')}</Button>
         <Button kind="primary" icon="check" onClick={save}>{t('ui.save')}</Button></div>}
     </div>
   );

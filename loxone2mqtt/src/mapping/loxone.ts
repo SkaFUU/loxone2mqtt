@@ -2,7 +2,7 @@
 // To support another block type, add an entry to TYPES at the end of this file.
 import type { Category, ItemValue, PointType } from '../shared/types.ts';
 import { parseFormat, type LoxControl } from '../loxone/structure.ts';
-import { clamp, looksGuarded, num, round, UNIT_CLASS, type V } from './common.ts';
+import { clamp, guardedDevice, num, round, UNIT_CLASS, type V } from './common.ts';
 
 export interface LoxCommand { uuid: string; cmd: string; pulse?: boolean }
 
@@ -489,7 +489,7 @@ export function describe(c: LoxControl, x: Ctx): LoxDevice {
   let d: LoxDevice;
   // A block that looks different from what the documentation says must not stop the others.
   try { d = { ...none, supported: true, sensitive: false, ...TYPES[c.type]!(c, x) }; } catch { return none; }
-  if (Object.keys(d.commands).length && looksGuarded(`${c.name}`)) d.sensitive = true;
+  if (Object.keys(d.commands).length && guardedDevice(d.category, c.name)) d.sensitive = true;
   if (c.secured || c.readOnly) {
     // Only displayed: commands would be refused.
     d.commands = {};

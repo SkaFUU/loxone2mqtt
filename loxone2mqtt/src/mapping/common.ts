@@ -1,4 +1,4 @@
-import type { ItemValue, OwnInput, PointType } from '../shared/types.ts';
+import type { Category, ItemValue, OwnInput, PointType } from '../shared/types.ts';
 
 /** On/off travels as 1 and 0, texts as strings; null means "not known right now". */
 export type V = number | string;
@@ -24,12 +24,19 @@ const GUARD = [
   // "Garagentaster", "Garage Motor", "Garage 2 Taster", "Taster Garage"; but not "Garage Lichtschalter".
   new RegExp(`garagen?[\\s_./-]*((\\d+|links|rechts|left|right)[\\s_./-]*)?(${DRIVE}|${DRIVE_EN})`, 'i'),
   new RegExp(`(^|[^a-zäöüß])(${DRIVE}|${DRIVE_EN})[\\s_./-]+garage`, 'i'),
-  /\b(garagen?|(ein|aus|zu)fahrt|hof|driveway)\b.*(öffn|oeffn|schlie|open|close|\b(auf|zu)\b)|(öffn|oeffn|schlie|open|close).*\b(garage|(ein|aus|zu)fahrt|hof|driveway)/i,
+  /(^|[^a-zäöüß])tor(süd|sued|nord|ost|west|links|rechts|hinten|vorne?|oben|unten|mitte)/i,
+  /(garage|(ein|aus|zu)fahrt|hof|driveway).*(öffn|oeffn|schlie|open|close|[^a-zäöüß](auf|zu)($|[^a-zäöüß]))|(öffn|oeffn|schlie|open|close).*(garage|(ein|aus|zu)fahrt|hof|driveway)/i,
   /t(ö|oe)r(l|chen)\b/i,
   /(^|[^e])schl(o|ö|oe)(ss|ß)/i,
   /öffner|oeffner|pforte|riegel|schranke|alarm|einbruch|scharf/i,
   /\b(front|back|garage)? ?doors?\b|\bgates?\b|\b(un)?lock(ed|s)?\b|\bbarrier\b|\bburglar/i,
 ];
+
+/** Places that have a gate. Whatever is named after them may be its drive, unless the name says what else it is. */
+const PLACE = /garage|(ein|aus|zu)fahrt|driveway|(^|[^a-zäöüß])(innen|vor|hinter)?hof/i;
+const HARMLESS = new RegExp('licht|lampe|leucht|strahler|spot|light|lamp|(^|[^a-zäöüß])(led|fan|pv)($|[^a-zäöüß])|steckdose|socket|plug|outlet|heiz|heat|boiler|temp|klima|feucht|humid|'
+  + 'lüft|lueft|ventil|pumpe|pump|wässer|waesser|irrigation|sprinkler|brunnen|kamera|camera|rauch|smoke|kühl|kuehl|gefrier|fridge|freezer|kompressor|wallbox|lade|charg|'
+  + 'jalousie|raffstore|markise|fenster|window|musik|music|radio|audio', 'i');
 
 /** "Kellertor", "Haustor", "Autotor": a gate. "Motor", "Sektor", "Transistor", "Raffstore": none. */
 function compoundGate(name: string): boolean {
@@ -46,13 +53,23 @@ function compoundGate(name: string): boolean {
 }
 const guardedName = (name: string): boolean => GUARD.some((r) => r.test(name)) || compoundGate(name);
 /** Also with the words of "TorSüd" apart. */
-export const looksGuarded = (name: string): boolean => guardedName(name) || guardedName(name.replace(/([a-zäöüß])([A-ZÄÖÜ])/g, '$1 $2'));
+const apart = (s: string): string => s.replace(/([a-zäöüß])([A-ZÄÖÜ])/g, '$1 $2');
+/** `technical` is an entity id or a topic: it counts too, but what the name says about the kind of device goes first. */
+export function looksGuarded(name: string, technical = ''): boolean {
+  const tech = technical.replace(/[._/-]+/g, ' '), all = `${name} ${tech}`;
+  if (guardedName(all) || guardedName(apart(all))) return true;
+  if (PLACE.test(apart(name))) return !HARMLESS.test(name);
+  return PLACE.test(tech) && !HARMLESS.test(all);
+}
+/** Lights and heating are named after their place without a further word. */
+export const guardedDevice = (category: Category, name: string, technical = ''): boolean =>
+  looksGuarded(category === 'light' ? `${name} light` : category === 'climate' ? `${name} heating` : name, technical);
 
 type OwnPoint = Pick<OwnInput, 'name' | 'direction' | 'link'>;
 /** A freely defined point that lets Loxone operate a door, gate, lock or alarm system. */
 export function ownGuarded(o: OwnPoint, targetGuarded: boolean): boolean {
   if (o.direction === 'toLoxone') return false;
-  return targetGuarded || looksGuarded(o.name) || (o.link.kind === 'mqtt' && looksGuarded(o.link.commandTopic.replace(/[._/-]+/g, ' ')));
+  return targetGuarded || looksGuarded(o.name, o.link.kind === 'mqtt' ? o.link.commandTopic : '');
 }
 /** Changing a running point needs a confirmation if it guards something now and did not before, or if it operates something else. */
 export function ownNeedsConfirm(before: OwnPoint | undefined, now: OwnPoint, guarded: (o: OwnPoint) => boolean): boolean {
