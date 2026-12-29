@@ -33,6 +33,7 @@ describe('clicking through', { skip: chrome ? false : 'no Chrome found' }, () =>
       const ha = new SimHa();
       ha.add('switch.steckdose_buero', 'off', { friendly_name: 'Steckdose Büro', device_class: 'outlet' }, { room: 'Büro' });
       ha.add('switch.pumpe', 'off', { friendly_name: 'Pumpe' }, { room: 'Garten' });
+      ha.add('sensor.boiler', '55', { friendly_name: 'Boilerfühler', unit_of_measurement: '°C', battery_level: 87, mode: 'eco' }, { room: 'Keller' });
       ha.add('alarm_control_panel.haus', 'disarmed', { friendly_name: 'Alarmzentrale' }, { room: 'Garten' });
       ha.add('lock.haustuer', 'locked', { friendly_name: 'Haustürschloss' }, { room: 'Garten' });
       await Promise.all([sim.start(), broker.start()]);
@@ -229,6 +230,36 @@ describe('clicking through', { skip: chrome ? false : 'no Chrome found' }, () =>
       await find('');
       await look('end');
 
+      // --- An own input from an attribute ---
+      await click('Neuer Ein-/Ausgang');
+      await fill('Gerät suchen', 'Boilerf');
+      await p.locator('.picker button', { hasText: 'Boilerfühler' }).click();
+      const field = (label: string) => p.locator('dialog').getByLabel(label);
+      await field('Attribut').waitFor();
+      const shown = async () => [await field('Name').inputValue(), await field('Einheit').inputValue()];
+      assert.equal(await field('Attribut').inputValue(), '', 'the state is the default');
+      assert.deepEqual(await shown(), ['Boilerfühler', '°C']);
+      await field('Attribut').selectOption('battery_level');
+      assert.deepEqual([...await shown(), await field('Was ist es?').inputValue()], ['Boilerfühler battery level', '%', 'analog']);
+      await look('attribute');
+      await field('Attribut').selectOption('');
+      assert.deepEqual(await shown(), ['Boilerfühler', '°C']);
+      await field('Attribut').selectOption('battery_level');
+      await field('Name').fill('Boiler Akku');
+      await click('Weiter');
+      await p.locator('.way-card', { hasText: 'Vorlage für Loxone Config' }).click();
+      await click('Weiter');
+      await click('Vorlage erstellen');
+      const file = p.locator('a.file');
+      await file.first().waitFor();
+      assert.equal(await file.count(), 1, 'only an input');
+      const [got] = await Promise.all([p.waitForEvent('download'), file.click()]);
+      sim.importTemplate(fs.readFileSync(await got.path(), 'utf8'));
+      await click('Ist importiert, jetzt prüfen');
+      await until('the attribute arrives', () => sim.udpInputs.find((x) => x.title.includes('Boiler Akku'))?.value === 87, 8000);
+      await look('attribute-works');
+      await p.keyboard.press('Escape');
+
       // --- A refused setting says so where the button is ---
       await p.getByRole('link', { name: 'Einstellungen' }).or(p.getByRole('button', { name: 'Einstellungen' })).first().click();
       await fill('Adresse des Miniservers', '127.0.0.1:9');
@@ -245,6 +276,15 @@ describe('clicking through', { skip: chrome ? false : 'no Chrome found' }, () =>
       await fill('Adresse des Miniservers', '127.0.0.1:8');
       await p.getByRole('button', { name: 'Speichern' }).waitFor();
       assert.equal(await notice.count(), 0, 'the old message is gone');
+      // The same after typing the old address again instead of discarding.
+      await fill('Adresse des Miniservers', '127.0.0.1:9');
+      await click('Speichern');
+      await notice.waitFor();
+      await fill('Adresse des Miniservers', `127.0.0.1:${sim.port}`);
+      await p.getByRole('button', { name: 'Speichern' }).waitFor({ state: 'detached' });
+      await fill('Adresse des Miniservers', '127.0.0.1:8');
+      await p.getByRole('button', { name: 'Speichern' }).waitFor();
+      assert.equal(await notice.count(), 0, 'the old message does not come back');
       await click('Verwerfen');
 
       assert.deepEqual(errors, []);

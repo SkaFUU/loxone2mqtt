@@ -28,6 +28,8 @@ export function Settings() {
   const [saveErr, runSave, setSaveErr] = useAction();
   const app = m.mode === 'app';
   const dirty = JSON.stringify(v) !== JSON.stringify(m.settings) || pw !== null || mpw !== null || token !== null;
+  // Also after typing the old value again: the message belonged to what was refused.
+  useEffect(() => { if (!dirty) setSaveErr(null); }, [dirty]);
   const reset = () => { setPw(null); setMpw(null); setToken(null); };
   const save = async () => {
     const ok = await runSave(async () => {
@@ -73,7 +75,7 @@ export function Settings() {
       <Log />
       <p class="muted small center">Loxone2MQTT {m.version}</p>
       {dirty && <div class="applybar settings">{saveErr && <Notice msg={saveErr} />}<strong>{t('set.unsaved')}</strong>
-        <Button kind="quiet" onClick={() => { setV(m.settings); reset(); setSaveErr(null); }}>{t('devices.discard')}</Button>
+        <Button kind="quiet" onClick={() => { setV(m.settings); reset(); }}>{t('devices.discard')}</Button>
         <Button kind="primary" icon="check" onClick={save}>{t('ui.save')}</Button></div>}
     </div>
   );

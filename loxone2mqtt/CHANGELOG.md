@@ -10,6 +10,9 @@
 - Protected push buttons can no longer be selected, because nothing of them arrived in Home Assistant
 - A changed base topic leaves no old status on the broker
 - The health check of the container follows `UI_PORT`
+- An own input can use an attribute of a Home Assistant device instead of its state
+- Weather from Home Assistant is supported: temperature, humidity, pressure, wind speed and condition
+- A value that changes at the same moment as the entity id is no longer missed
 
 ## 0.1.0
 

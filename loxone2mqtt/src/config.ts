@@ -90,14 +90,16 @@ export function newKey(): string {
 
 function readOwn(o: Raw): OwnInput | null {
   const l = obj(o.link);
+  const attr = l.kind === 'mqtt' ? '' : str(l.attr);
   const link: OwnInput['link'] = l.kind === 'mqtt'
     ? { kind: 'mqtt', stateTopic: str(l.stateTopic).trim(), commandTopic: str(l.commandTopic).trim(), path: str(l.path).trim() }
-    : { kind: 'entity', itemId: str(l.itemId), ch: str(l.ch) };
+    : attr ? { kind: 'entity', itemId: str(l.itemId), ch: '', attr } : { kind: 'entity', itemId: str(l.itemId), ch: str(l.ch) };
   const name = str(o.name, '', 100).trim();
   if (!name) return null;
   return {
     name, room: str(o.room, '', 100).trim(), type: one(o.type, ['digital', 'analog', 'text'], 'digital'), unit: str(o.unit, '', 20).trim(),
-    direction: one(o.direction, ['toLoxone', 'fromLoxone', 'both'], 'both'), link,
+    // Attributes can only be read.
+    direction: attr ? 'toLoxone' : one(o.direction, ['toLoxone', 'fromLoxone', 'both'], 'both'), link,
   };
 }
 export const cleanOwn = (v: unknown): OwnInput | null => (isObj(v) ? readOwn(v) : null);

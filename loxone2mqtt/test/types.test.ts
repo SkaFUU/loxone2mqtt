@@ -34,6 +34,7 @@ describe('every kind of device', () => {
       add('alarm_control_panel.haus', 'disarmed', { friendly_name: 'Anlage', code_format: 'number' });
       add('alarm_control_panel.offen', 'disarmed', { friendly_name: 'Zweitanlage' });
       add('light.streifen', 'on', { friendly_name: 'Streifen', supported_color_modes: ['color_temp'], brightness: 128, color_temp_kelvin: 3000, min_color_temp_kelvin: 2200, max_color_temp_kelvin: 6500 });
+      add('weather.haus', 'unavailable', { friendly_name: 'Wetter' });
       add('vacuum.robbi', 'docked', { friendly_name: 'Robbi' });
     });
   });
@@ -58,6 +59,31 @@ describe('every kind of device', () => {
     await drive(target.title, 23.5, 'climate.bad', 'climate.set_temperature {"temperature":23.5}');
     const on = w.sim.httpOutputs.find((o) => o.title.includes('Therme') && !o.analog)!;
     await drive(on.title, 0, 'climate.bad', 'climate.turn_off {}');
+  });
+
+  test('weather: single values, also if it reports them only some time after the start', async () => {
+    const values = { temperature: 8.4, temperature_unit: '°C', humidity: 71, pressure: 1012.6, pressure_unit: 'hPa', wind_speed: 14.8, wind_speed_unit: 'km/h', wind_bearing: 200 };
+    w.ha.set('weather.haus', 'cloudy', values);
+    await until('all values', () => w.bridge.haDevices.get('weather.haus')?.channels.length === 5);
+    const d = await w.do<ItemDetails>('item/details', { id: `${HA}weather.haus` });
+    assert.deepEqual(d.points.map((p) => [p.ch, p.type, p.unit, p.writable]), [
+      ['temperature', 'analog', '°C', false], ['humidity', 'analog', '%', false], ['pressure', 'analog', 'hPa', false], ['windSpeed', 'analog', 'km/h', false], ['condition', 'text', undefined, false],
+    ]);
+    assert.deepEqual([w.item(`${HA}weather.haus`).category, w.item(`${HA}weather.haus`).value], ['weather', { num: 8.4, unit: '°C' }]);
+    assert.ok(d.attributes!.some((a) => a.name === 'wind_bearing'));
+    await bring('weather.haus');
+    const titles = w.sim.udpInputs.map((x) => x.title).filter((x) => x.includes('Wetter'));
+    assert.deepEqual(titles.sort(), ['Haus Wetter Luftdruck', 'Haus Wetter Luftfeuchte', 'Haus Wetter Temperatur', 'Haus Wetter Windgeschwindigkeit']);
+    await until('values', () => input('Haus Wetter Temperatur') === 8.4 && input('Haus Wetter Luftdruck') === 1012.6 && input('Haus Wetter Windgeschwindigkeit') === 14.8);
+    // After a restart of Home Assistant the weather comes in two steps.
+    await w.ha.stop();
+    const e = w.ha.entities.get('weather.haus')!;
+    Object.assign(e, { state: 'unavailable', attributes: { friendly_name: 'Wetter' } });
+    await w.bridge.close();
+    await w.ha.start();
+    await w.boot();
+    w.ha.set('weather.haus', 'sunny', { ...values, temperature: 12.5 });
+    await until('new value', () => input('Haus Wetter Temperatur') === 12.5);
   });
 
   test('number stays within its limits', async () => {

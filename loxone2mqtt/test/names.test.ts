@@ -13,6 +13,7 @@ test('[L36] usual names of doors, gates, locks and alarm systems are recognised'
     'Tor', 'Tor 1', 'Tor_links', 'Tore', 'Toröffner', 'Tortaster', 'Torsteuerung', 'Garagentor', 'Garagentor links', 'Hoftor', 'Gartentor', 'Einfahrtstor', 'Schiebetor', 'Rolltor', 'Sektionaltor',
     'Stalltor', 'Haustor', 'Westtor', 'Werktor', 'Klapptor', 'Autotor', 'Scheunentor', 'Hallentor', 'Haupteingangstor', 'Kellertormotor', 'KELLERTOR', 'Doppeltore',
     'Tür', 'Haustür', 'Haustuer', 'Türkontakt', 'Türmelder', 'Türöffner', 'Kellertüre', 'Terrassentür', 'Türschloss', 'Schloss', 'Schloß', 'Schlösser', 'Riegel', 'Schranke', 'Gartenpforte',
+    'Garagenrollladen', 'Garage Rolllade', 'Einfahrt Taster beleuchtet', 'Eingang öffnen', 'Hauseingang öffnen', 'Eingang Summer', 'Entrance buzzer',
     'Alarmanlage', 'Einbruchmeldung', 'Scharfschalten', 'Front door', 'Gate', 'Garage door', 'Open garage', 'Garage open', 'Door lock', 'Burglar alarm', 'Barrier',
   ]) assert.ok(looksGuarded(n), n);
 });
@@ -20,7 +21,7 @@ test('[L36] usual names of doors, gates, locks and alarm systems are recognised'
 test('[L36] ordinary devices are not held up', () => {
   for (const n of [
     'Lampe', 'Steckdose Küche', 'Ventilator', 'Monitor', 'Motor', 'Motorsteuerung', 'Rotor', 'Radiator', 'Generator', 'Sektor 1', 'Aktor', 'Projektor', 'Traktor', 'Transistor', 'Adaptor',
-    'Raffstore', 'Raffstoren', 'Store Wohnzimmer', 'Storen', 'Sonnenstoren', 'Tortenlicht', 'Storage', 'Licht türkis', 'Türme', 'Türmchen', 'Licht Garage', 'Tiefgarage Licht', 'GarageLicht', 'Garage_Licht', 'Garagenlicht', 'Garagenheizung', 'Garage Steckdose 2', 'Einfahrtsbeleuchtung', 'Garage Kamera', 'Bahnhof', 'Lautsprecher', 'Torte', 'Steckdose Garage', 'Gateway', 'Garage Lichtschalter', 'Lichtschalter Garage', 'Garage Licht', 'Garage Temperatur', 'Einfahrt Licht', 'Licht Hof', 'Hofbeleuchtung', 'Störung', 'Fenster öffnen', 'WandSchalter', 'RaffStore Süd', 'Heizung', 'Detector', 'Autor',
+    'Raffstore', 'Raffstoren', 'Store Wohnzimmer', 'Storen', 'Sonnenstoren', 'Tortenlicht', 'Storage', 'Licht türkis', 'Türme', 'Türmchen', 'Licht Garage', 'Tiefgarage Licht', 'GarageLicht', 'Garage_Licht', 'Garagenlicht', 'Garagenheizung', 'Garage Steckdose 2', 'Einfahrtsbeleuchtung', 'Garage Kamera', 'Garage Ladestation', 'Eingang Licht', 'Eingang Temperatur', 'Rollladen Bad', 'Bahnhof', 'Lautsprecher', 'Torte', 'Steckdose Garage', 'Gateway', 'Garage Lichtschalter', 'Lichtschalter Garage', 'Garage Licht', 'Garage Temperatur', 'Einfahrt Licht', 'Licht Hof', 'Hofbeleuchtung', 'Störung', 'Fenster öffnen', 'WandSchalter', 'RaffStore Süd', 'Heizung', 'Detector', 'Autor',
   ]) assert.ok(!looksGuarded(n), n);
 });
 

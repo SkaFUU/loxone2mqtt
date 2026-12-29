@@ -26,6 +26,7 @@ const GUARD = [
   new RegExp(`(^|[^a-zäöüß])(${DRIVE}|${DRIVE_EN})[\\s_./-]+garage`, 'i'),
   /(^|[^a-zäöüß])tor(süd|sued|nord|ost|west|links|rechts|hinten|vorne?|oben|unten|mitte)/i,
   /(garage|(ein|aus|zu)fahrt|hof|driveway).*(öffn|oeffn|schlie|open|close|[^a-zäöüß](auf|zu)($|[^a-zäöüß]))|(öffn|oeffn|schlie|open|close).*(garage|(ein|aus|zu)fahrt|hof|driveway)/i,
+  /(eingang|entrance).*(öffn|oeffn|summer|open|buzz)|(öffn|oeffn|summer|open|buzz).*(eingang|entrance)/i,
   /t(ö|oe)r(l|chen)\b/i,
   /(^|[^e])schl(o|ö|oe)(ss|ß)/i,
   /öffner|oeffner|pforte|riegel|schranke|alarm|einbruch|scharf/i,
@@ -34,8 +35,8 @@ const GUARD = [
 
 /** Places that have a gate. Whatever is named after them may be its drive, unless the name says what else it is. */
 const PLACE = /garage|(ein|aus|zu)fahrt|driveway|(^|[^a-zäöüß])(innen|vor|hinter)?hof/i;
-const HARMLESS = new RegExp('licht|lampe|leucht|strahler|spot|light|lamp|(^|[^a-zäöüß])(led|fan|pv)($|[^a-zäöüß])|steckdose|socket|plug|outlet|heiz|heat|boiler|temp|klima|feucht|humid|'
-  + 'lüft|lueft|ventil|pumpe|pump|wässer|waesser|irrigation|sprinkler|brunnen|kamera|camera|rauch|smoke|kühl|kuehl|gefrier|fridge|freezer|kompressor|wallbox|lade|charg|'
+const HARMLESS = new RegExp('licht|lampe|leucht(?!et)|strahler|spot|light|lamp|(^|[^a-zäöüß])(led|fan|pv)($|[^a-zäöüß])|steckdose|socket|plug|outlet|heiz|heat|boiler|temp|klima|feucht|humid|'
+  + 'lüft|lueft|ventil|pumpe|pump|wässer|waesser|irrigation|sprinkler|brunnen|kamera|camera|rauch|smoke|kühl|kuehl|gefrier|fridge|freezer|kompressor|wallbox|(^|[^l])lade|charg|'
   + 'jalousie|raffstore|markise|fenster|window|musik|music|radio|audio', 'i');
 
 /** "Kellertor", "Haustor", "Autotor": a gate. "Motor", "Sektor", "Transistor", "Raffstore": none. */
@@ -66,6 +67,7 @@ export const guardedDevice = (category: Category, name: string, technical = ''):
   looksGuarded(category === 'light' ? `${name} light` : category === 'climate' ? `${name} heating` : name, technical);
 
 type OwnPoint = Pick<OwnInput, 'name' | 'direction' | 'link'>;
+const entityValue = (l: { itemId: string; ch: string; attr?: string }): string => `${l.itemId} ${l.ch} ${l.attr ?? ''}`;
 /** A freely defined point that lets Loxone operate a door, gate, lock or alarm system. */
 export function ownGuarded(o: OwnPoint, targetGuarded: boolean): boolean {
   if (o.direction === 'toLoxone') return false;
@@ -73,13 +75,13 @@ export function ownGuarded(o: OwnPoint, targetGuarded: boolean): boolean {
 }
 /** Changing a running point needs a confirmation if it guards something now and did not before, or if it operates something else. */
 export function ownNeedsConfirm(before: OwnPoint | undefined, now: OwnPoint, guarded: (o: OwnPoint) => boolean): boolean {
-  const target = ({ link: l }: OwnPoint) => (l.kind === 'entity' ? `${l.itemId} ${l.ch}` : l.commandTopic.trim());
+  const target = ({ link: l }: OwnPoint) => (l.kind === 'entity' ? entityValue(l) : l.commandTopic.trim());
   return guarded(now) && (!before || !guarded(before) || before.link.kind !== now.link.kind || target(before) !== target(now));
 }
 
 /** Something else than before would drive the block it is directly connected to. */
 export function ownDrivesOther(before: OwnPoint | undefined, now: OwnPoint): boolean {
-  const source = ({ link: l }: OwnPoint) => (l.kind === 'entity' ? `${l.itemId} ${l.ch}` : `${l.stateTopic.trim()} ${l.path.trim()}`);
+  const source = ({ link: l }: OwnPoint) => (l.kind === 'entity' ? entityValue(l) : `${l.stateTopic.trim()} ${l.path.trim()}`);
   if (now.direction === 'fromLoxone') return false;
   return !before || before.direction === 'fromLoxone' || before.link.kind !== now.link.kind || source(before) !== source(now);
 }

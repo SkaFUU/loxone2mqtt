@@ -6,7 +6,7 @@ Loxone2MQTT connects a Loxone Miniserver and Home Assistant in both directions. 
 
 - **Loxone → Home Assistant:** selected blocks become real devices in Home Assistant, with room and status.
 - **Home Assistant → Loxone:** selected devices are connected directly to an existing block, or reach Loxone Config as a ready-made template.
-- **Your own inputs and outputs:** create them in the user interface and link them to a Home Assistant device or an MQTT topic.
+- **Your own inputs and outputs:** create them in the user interface and link them to a Home Assistant device, one of its attributes or an MQTT topic.
 
 > **Status:** version 0.1.0 has only been tested against a simulated Miniserver. The Docker image builds and starts on amd64 and aarch64. As an app in Home Assistant 2026.12.3 it starts and connects to MQTT and Home Assistant by itself. Nobody has tried it on a real Miniserver or in Loxone Config yet. Follow the [checklist](CHECKLIST.md) (in German) the first time.
 
@@ -80,7 +80,9 @@ Loxone2MQTT never changes the program on the Miniserver itself.
 
 **From Loxone:** switches, pushbuttons, dimmers, lighting controllers with moods, coloured light, shading, gates, room controllers, measured values, meters, digital states, numbers, selections and texts. Unknown blocks are shown but not transferred.
 
-**From Home Assistant:** switches, lights, covers, climate, sensors, binary sensors, buttons, scenes, scripts, numbers, selections, texts, fans, locks and alarm systems. Texts only work with the direct way.
+**From Home Assistant:** switches, lights, covers, climate, sensors, binary sensors, buttons, scenes, scripts, numbers, selections, texts, fans, locks, alarm systems and weather (current values, no forecast). Texts only work with the direct way.
+
+**Attributes:** what gets transferred is the state of a device. If you need an attribute, such as the battery level, choose the device under **Devices → New input/output** and then the attribute below it. Attributes only go to Loxone.
 
 ## Security
 

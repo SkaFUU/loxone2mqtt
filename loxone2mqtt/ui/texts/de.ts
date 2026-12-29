@@ -42,7 +42,7 @@ export const de = {
   'source.loxone': 'Loxone', 'source.ha': 'Home Assistant', 'source.own': 'Eigener',
   'direction.toHa': 'geht nach', 'direction.toLoxone': 'geht nach', 'direction.both': 'in beide Richtungen mit', 'direction.none': 'nicht übertragen',
   'cat.switch': 'Schalter', 'cat.light': 'Licht', 'cat.cover': 'Beschattung und Tore', 'cat.climate': 'Heizung und Klima', 'cat.sensor': 'Messwert', 'cat.binary': 'Melder',
-  'cat.button': 'Taster', 'cat.scene': 'Szene', 'cat.number': 'Zahl', 'cat.select': 'Auswahl', 'cat.text': 'Text', 'cat.lock': 'Schloss', 'cat.alarm': 'Alarmanlage', 'cat.other': 'Sonstiges',
+  'cat.button': 'Taster', 'cat.scene': 'Szene', 'cat.number': 'Zahl', 'cat.select': 'Auswahl', 'cat.text': 'Text', 'cat.lock': 'Schloss', 'cat.alarm': 'Alarmanlage', 'cat.weather': 'Wetter', 'cat.other': 'Sonstiges',
   'status.ok': 'Funktioniert', 'status.waiting': 'Wartet', 'status.problem': 'Problem', 'status.linked': 'Verbunden', 'status.unsupported': 'Nur Anzeige', 'status.off': 'Wird nicht übertragen',
   'value.on': 'Ein', 'value.off': 'Aus', 'value.open': 'Offen', 'value.closed': 'Geschlossen', 'value.opening': 'Öffnet', 'value.closing': 'Schließt', 'value.stopped': 'Halb offen',
   'value.locked': 'Verriegelt', 'value.unlocked': 'Entriegelt', 'value.unavailable': 'Nicht erreichbar', 'value.active': 'Aktiv', 'value.idle': 'Ruhe',
@@ -55,6 +55,7 @@ export const de = {
   'ch.open': 'Öffnen', 'ch.close': 'Schließen', 'ch.stop': 'Stopp', 'ch.closed': 'Geschlossen', 'ch.isOpen': 'Offen', 'ch.current': 'Ist-Temperatur', 'ch.target': 'Soll-Temperatur', 'ch.mode': 'Betriebsart',
   'ch.heating': 'Heizt gerade', 'ch.humidity': 'Luftfeuchte', 'ch.press': 'Auslösen', 'ch.text': 'Text', 'ch.option': 'Auswahl als Text', 'ch.index': 'Auswahl als Nummer',
   'ch.value': 'Wert', 'ch.lock': 'Verriegelt', 'ch.armed': 'Scharf', 'ch.triggered': 'Alarm', 'ch.speed': 'Drehzahl', 'ch.available': 'Erreichbar',
+  'ch.temperature': 'Temperatur', 'ch.pressure': 'Luftdruck', 'ch.windSpeed': 'Windgeschwindigkeit', 'ch.condition': 'Wetterlage',
 
   'way.direct': 'Direkt mit einem Baustein verbunden', 'way.xml': 'Über eine Vorlage für Loxone Config',
   'details.press': 'Auslösen', 'details.turnOn': 'Einschalten', 'details.turnOff': 'Ausschalten', 'details.test': 'Testen',
@@ -104,6 +105,7 @@ export const de = {
 
   'own.title': 'Neuer Ein-/Ausgang für Loxone', 'own.edit': 'Ein-/Ausgang bearbeiten', 'own.deleteAsk': 'Diesen Ein-/Ausgang wirklich löschen?',
   'own.with': 'Womit verbinden?', 'own.entity': 'Gerät aus Home Assistant', 'own.mqtt': 'MQTT-Thema', 'own.other': 'Anderes Gerät wählen', 'own.find': 'Gerät suchen', 'own.value': 'Welcher Wert?',
+  'own.attribute': 'Attribut', 'own.attributeNone': 'Keines, der Zustand des Geräts', 'own.attributeHelp': 'Ein zusätzlicher Wert des Geräts. Er geht nur nach Loxone. Für Zustand und Attribut legst du zwei Eingänge an.', 'own.attributeOnlyDirect': 'Texte gehen nur über „Direkt verbinden“, nicht über eine Vorlage.',
   'own.direction': 'Richtung', 'own.both': 'Beide Richtungen', 'own.toLoxone': 'Nur Wert nach Loxone', 'own.fromLoxone': 'Nur Befehl aus Loxone',
   'own.stateTopic': 'Thema mit dem Wert', 'own.stateHelp': 'Zum Beispiel garten/pumpe/status', 'own.commandTopic': 'Thema für Befehle', 'own.commandHelp': 'Zum Beispiel garten/pumpe/set. Ein und Aus werden so gesendet, wie der Wert ankommt, sonst als ON und OFF.',
   'own.path': 'Feld im JSON', 'own.pathHelp': 'Nur nötig, wenn die Nachricht mehrere Werte enthält, zum Beispiel sensor.temperature',
@@ -174,6 +176,7 @@ export const de = {
 
   'item.gone': 'Dieses Gerät gibt es nicht mehr', 'item.gone.do': 'Es wurde gelöscht oder ist für den Benutzer nicht mehr freigegeben. Kommt es zurück, wird es wieder übertragen. Sonst wähle es ab.',
   'item.blockGone': 'Der verbundene Baustein fehlt in Loxone', 'item.blockGone.do': 'Er wurde gelöscht oder ist nicht mehr freigegeben. Wähle unter „Verbindung ändern“ einen anderen.',
+  'item.noAttribute': 'Das Gerät liefert für das Attribut „{name}“ gerade keinen passenden Wert', 'item.noAttribute.do': 'Manche Geräte melden es nur, wenn sie eingeschaltet sind. Kommt länger nichts, bearbeite den Eingang und prüfe Attribut und Typ.',
   'item.unavailable': 'Das Gerät ist in Home Assistant nicht erreichbar', 'item.unavailable.do': 'Prüfe Strom und Funkverbindung des Geräts.',
   'item.unsupported': 'Dieser Typ kann nur angezeigt werden: {type}', 'item.unsupported.do': 'Es gibt dafür noch keine Übertragung.',
   'item.noExport': 'Die Vorlage ist noch nicht erstellt', 'item.noExport.do': 'Erstelle sie über die Übersicht.', 'item.noImport': 'Die Vorlage ist noch nicht als importiert gemeldet', 'item.noImport.do': 'Folge der Anleitung auf der Übersicht.',

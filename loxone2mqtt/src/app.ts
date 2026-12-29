@@ -8,6 +8,7 @@ import { LoxoneClient, type LoxoneConfig, type LoxoneTuning } from './loxone/cli
 import type { LoxControl } from './loxone/structure.ts';
 import { parseAddress } from './loxone/protocol.ts';
 import { blockPort } from './mapping/blocks.ts';
+import { readAttribute } from './mapping/attributes.ts';
 import { ownGuarded, num, pointValue, type V } from './mapping/common.ts';
 import { describeEntity, isAvailable, isKnownDomain, type HaDevice } from './mapping/ha.ts';
 import { describe, type Ctx, type LoxDevice } from './mapping/loxone.ts';
@@ -54,6 +55,10 @@ export interface End {
 export const LOX = 'lox:', HA = 'ha:', OWN = 'own:';
 export const xmlCapable = (e: End): boolean => e.type !== 'text';
 export interface ActiveDirect { itemId: string; ch: string; uuid: string; point: DirectPoint; stateUuid: string }
+
+/** The one value of a freely defined point. */
+const typeChannel = (type: 'digital' | 'analog' | 'text'): string => (type === 'digital' ? 'on' : type === 'analog' ? 'value' : 'text');
+const kinds = (d: HaDevice | undefined): string => (d?.channels ?? []).map((c) => `${c.ch} ${c.type}`).join();
 
 export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
   readonly stores: Stores;
@@ -239,11 +244,22 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
       this.changedAll();
     });
     ha.on('down', () => { for (const id of Object.keys(this.cfg.links)) if (!this.isMqttItem(id)) this.deviceDown(id); this.changedAll(); });
-    ha.on('registry', () => { this.describeHa(); this.followRenamed(); this.baseline('ha'); this.relink(); this.changedAll(); });
+    ha.on('registry', () => {
+      this.describeHa();
+      const renamed = this.followRenamed();
+      this.baseline('ha');
+      this.relink();
+      // Under the new name it may have reported a value before we knew it is the same device.
+      for (const id of renamed) this.deviceState(id);
+      this.changedAll();
+    });
     ha.on('state', (eid) => {
-      const known = this.haDevices.has(eid);
+      const before = this.haDevices.get(eid);
       this.describeEntity(eid);
-      if (!known && this.haDevices.has(eid)) { this.baseline('ha'); this.relink(); }
+      const now = this.haDevices.get(eid);
+      if (!before && now) this.baseline('ha');
+      // Right after a start a device may report only a part of its values.
+      if (now && now !== before && kinds(now) !== kinds(before)) this.relink();
       this.touch(HA + eid);
       if (this.cfg.links[HA + eid]) this.deviceState(HA + eid);
       for (const [id, o] of this.own) if (o.o.link.kind === 'entity' && o.o.link.itemId === HA + eid) { this.deviceState(id); this.touch(id); }
@@ -314,8 +330,9 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
   }
 
   /** An entity that got another id stays connected. */
-  private followRenamed(): void {
+  private followRenamed(): string[] {
     let changed = false;
+    const renamed: string[] = [];
     for (const [id, l] of Object.entries(this.cfg.links)) {
       const own = this.cfg.own[id.slice(OWN.length)];
       const target = id.startsWith(HA) ? id : own?.link.kind === 'entity' ? own.link.itemId : '';
@@ -327,6 +344,7 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
       const now = this.ha.entityIdOfRef(l.ref);
       if (!now || now === eid) continue;
       log.info(`${eid} is called ${now} now`);
+      renamed.push(own ? id : HA + now);
       if (own?.link.kind === 'entity') { own.link.itemId = HA + now; this.readOwn(); } else if (!this.cfg.links[HA + now]) {
         delete this.cfg.links[id];
         this.cfg.links[HA + now] = l;
@@ -336,6 +354,7 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
       changed = true;
     }
     if (changed) this.save();
+    return renamed;
   }
 
   // --- New devices --------------------------------------------------------------
@@ -429,9 +448,17 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
     if (!t) return [];
     const { o } = t, l = o.link;
     const strip = (e: End): End => ({ ...e, ...(o.unit ? { unit: o.unit } : {}), ...(o.direction === 'fromLoxone' ? { read: undefined } : {}), ...(o.direction === 'toLoxone' ? { write: undefined } : {}) }) as End;
+    if (l.kind === 'entity' && l.attr) {
+      const eid = l.itemId.slice(HA.length), name = l.attr;
+      if (!this.haDevices.has(eid)) return [];
+      return [strip({
+        ch: typeChannel(o.type), type: o.type, tol: 0.0011,
+        read: () => { const s = this.ha.states.get(eid); return this.ha.online && isAvailable(s) ? readAttribute(s, name, o.type) : null; },
+      })];
+    }
     if (l.kind === 'entity') return this.haEnds(l.itemId.slice(HA.length)).filter((e) => e.ch === l.ch).map(strip);
     return [strip({
-      ch: o.type === 'digital' ? 'on' : o.type === 'analog' ? 'value' : 'text', type: o.type, tol: 0.0011,
+      ch: typeChannel(o.type), type: o.type, tol: 0.0011,
       ...(l.stateTopic ? { read: () => (this.mqtt.online ? t.value : null) } : {}),
       ...(l.commandTopic ? { write: (v: V) => this.mqtt.publish(l.commandTopic, t.payload(v), false) } : {}),
     })];
@@ -646,7 +673,7 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
 
   private ownItem(id: string): Item {
     const { o } = this.own.get(id)!;
-    const target = o.link.kind === 'entity' ? this.haDevices.get(o.link.itemId.slice(HA.length)) : undefined;
+    const target = o.link.kind === 'entity' && !o.link.attr ? this.haDevices.get(o.link.itemId.slice(HA.length)) : undefined;
     const e = this.ends(id)[0];
     const write = o.direction !== 'toLoxone';
     const item: Item = {
@@ -671,10 +698,12 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
     const active = Object.entries(l.points).filter(([, p]) => p.active);
     const own = this.own.get(id)?.o;
     const viaMqtt = own?.link.kind === 'mqtt';
+    let noValue: Msg | undefined;
     const eid = id.startsWith(HA) ? id.slice(HA.length) : own?.link.kind === 'entity' ? own.link.itemId.slice(HA.length) : '';
     if (!viaMqtt && this.ha.online && this.ha.running) {
       if (!this.haDevices.has(eid)) return ['problem', { code: 'item.gone' }];
       if (this.ha.states.get(eid)?.state === 'unavailable') return ['problem', { code: 'item.unavailable' }];
+      if (own?.link.kind === 'entity' && own.link.attr && this.ends(id)[0]?.read?.() == null) noValue = { code: 'item.noAttribute', params: { name: own.link.attr } };
     }
     if (l.way === 'direct') {
       if (this.lox.structure && active.some(([, p]) => p.uuid && !this.port(p.uuid))) return ['problem', { code: 'item.blockGone' }];
@@ -687,6 +716,7 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
       if (all.some((x) => (x.end?.write && address && x.e!.address !== address) || (x.end?.read && x.e!.udpPort !== this.cfg.xml.udpPort))) return ['waiting', { code: 'export.changed' }];
       if (all.some((x) => !this.cfg.exports.some((e) => e.confirmed && e.keys.includes(x.p.key)))) return ['waiting', { code: 'item.noImport' }];
     }
+    if (noValue) return ['waiting', noValue];
     return [this.lox.online && (viaMqtt ? this.mqtt.health.state === 'ok' : this.ha.online) ? 'ok' : 'waiting'];
   }
 

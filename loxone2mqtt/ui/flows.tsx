@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { ExportInfo, Item, ItemDetails, OwnInput, PointInfo, PreviewLine, TestResult, Way } from '../src/shared/types.ts';
+import type { AttributeInfo, ExportInfo, Item, ItemDetails, OwnInput, PointInfo, PreviewLine, TestResult, Way } from '../src/shared/types.ts';
 import { ownDrivesOther, ownGuarded, ownNeedsConfirm } from '../src/mapping/common.ts';
 import { call, store } from './api.ts';
 import { clearDraft } from './devices.tsx';
@@ -379,6 +379,7 @@ function Import({ id, close }: { id: string; close(): void }) {
 
 // --- Own inputs and outputs -------------------------------------------------
 
+const short = (s: string) => (s.length > 40 ? `${s.slice(0, 39)}…` : s);
 const NO_ENTITY = { kind: 'entity', itemId: '', ch: '' } as const;
 
 function Own({ id, close }: { id?: string; close(): void }) {
@@ -386,6 +387,7 @@ function Own({ id, close }: { id?: string; close(): void }) {
   const [o, setO] = useState<OwnInput>({ name: '', room: '', type: 'digital', unit: '', direction: 'both', link: NO_ENTITY });
   const [err, run] = useAction();
   const [pts, setPts] = useState<PointInfo[]>([]);
+  const [attrs, setAttrs] = useState<AttributeInfo[]>([]);
   const [q, setQ] = useState('');
   useEffect(() => { if (id) void run(() => call<ItemDetails>('item/details', { id })).then((d) => { if (d?.own) { setO(d.own); setWas(d.own); setGate(item?.way === 'direct' && d.points.some((p) => p.target && d.candidates[p.ch]?.some((x) => x.uuid === p.target!.uuid && x.sensitive))); } }); }, [id]);
   const [was, setWas] = useState<OwnInput>();
@@ -395,26 +397,39 @@ function Own({ id, close }: { id?: string; close(): void }) {
   const [confirmed, setConfirmed] = useState(false);
   const link = o.link;
   const entity = link.kind === 'entity' ? link.itemId : '';
+  /** The suggested name follows the attribute until somebody types another one. */
+  const nameFor = (x: OwnInput, itemId: string, attr = '') => {
+    const base = s.items.get(itemId)?.name ?? '';
+    const suggested = (a: string) => (a ? `${base} ${a.replaceAll('_', ' ')}` : base);
+    const before = x.link.kind === 'entity' ? x.link.attr ?? '' : '';
+    return !x.name.trim() || x.name === suggested(before) ? suggested(attr) : x.name;
+  };
+  const chooseAttr = (a: AttributeInfo) => setO((x) => (x.link.kind !== 'entity' ? x : {
+    ...x, link: { kind: 'entity', itemId: x.link.itemId, ch: '', attr: a.name }, type: a.type, unit: a.unit, direction: 'toLoxone', name: nameFor(x, x.link.itemId, a.name),
+  }));
   const choose = (p: PointInfo, itemId: string) => setO((x) => ({
     ...x, link: { kind: 'entity', itemId, ch: p.ch }, type: p.type === 'pulse' ? 'digital' : p.type, unit: p.unit ?? '',
     direction: p.readable && p.writable ? 'both' : p.readable ? 'toLoxone' : 'fromLoxone',
-    name: x.name || s.items.get(itemId)?.name || '', room: x.room || s.items.get(itemId)?.room || '',
+    name: nameFor(x, itemId), room: x.room || s.items.get(itemId)?.room || '',
   }));
   useEffect(() => {
     setPts([]);
+    setAttrs([]);
     if (!entity) return;
     void run(() => call<ItemDetails>('item/details', { id: entity })).then((d) => {
       if (!d) return;
       setPts(d.points);
-      const now = d.points.find((p) => link.kind === 'entity' && p.ch === link.ch) ?? d.points[0];
-      if (now) choose(now, entity);
+      setAttrs(d.attributes ?? []);
+      // An existing point keeps what was saved for it.
+      if (link.kind === 'entity' && (link.attr || d.points.some((p) => p.ch === link.ch))) return;
+      if (d.points[0]) choose(d.points[0], entity);
     });
   }, [entity]);
   const words = q.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   const found = s.list.filter((i) => i.source === 'ha' && words.every((w) => `${i.name} ${i.room}`.toLocaleLowerCase().includes(w)))
     .sort((a, b) => a.name.localeCompare(b.name)).slice(0, 40);
   const chosen = entity ? s.items.get(entity) : undefined;
-  const okLink = link.kind === 'entity' ? !!(link.itemId && link.ch)
+  const okLink = link.kind === 'entity' ? !!(link.itemId && (link.ch || link.attr))
     : (o.direction === 'fromLoxone' || !!link.stateTopic.trim()) && (o.direction === 'toLoxone' || !!link.commandTopic.trim());
   const running = !!id && !!s.items.get(id)?.selected;
   const askBlock = running && gate && ownDrivesOther(was, o);
@@ -441,7 +456,10 @@ function Own({ id, close }: { id?: string; close(): void }) {
           <Field label={t('own.find')} value={q} onInput={setQ} type="search" placeholder={t('devices.search')} />
           <ul class="picker">{found.map((i) => <li key={i.id}><button type="button" onClick={() => setO({ ...o, link: { kind: 'entity', itemId: i.id, ch: '' } })}><Icon name={i.category} size={18} /><span class="grow">{i.name}</span><span class="muted small">{roomOf(i)}</span></button></li>)}
             {!found.length && <li class="muted">{t('devices.noMatch')}</li>}</ul></>}
-        {pts.length > 1 && <Select label={t('own.value')} value={link.ch} options={pts.map((p): [string, string] => [p.ch, chName(p.ch)])} onChange={(ch) => choose(pts.find((p) => p.ch === ch)!, link.itemId)} />}
+        {!link.attr && pts.length > 1 && <Select label={t('own.value')} value={link.ch} options={pts.map((p): [string, string] => [p.ch, chName(p.ch)])} onChange={(ch) => choose(pts.find((p) => p.ch === ch)!, link.itemId)} />}
+        {chosen && (attrs.length > 0 || link.attr) && <Select label={t('own.attribute')} help={t('own.attributeHelp')} value={link.attr ?? ''}
+          options={[['', t('own.attributeNone')], ...attrs.map((a): [string, string] => [a.name, `${a.name} (${short(valueText(a.value))})`]), ...(link.attr && !attrs.some((a) => a.name === link.attr) ? [[link.attr, link.attr] as [string, string]] : [])]}
+          onChange={(n) => { const a = attrs.find((x) => x.name === n); if (a) chooseAttr(a); else if (!n && pts[0]) choose(pts[0], link.itemId); }} />}
       </> : <>
         <Select label={t('own.direction')} value={o.direction} onChange={(direction) => setO({ ...o, direction })} options={[['both', t('own.both')], ['toLoxone', t('own.toLoxone')], ['fromLoxone', t('own.fromLoxone')]]} />
         {o.direction !== 'fromLoxone' && <Field label={t('own.stateTopic')} help={t('own.stateHelp')} value={link.stateTopic} onInput={(v) => setO({ ...o, link: { ...link, stateTopic: v } })} />}
@@ -451,7 +469,7 @@ function Own({ id, close }: { id?: string; close(): void }) {
       {(link.kind === 'mqtt' || chosen) && <>
         <Field label={t('own.name')} help={t('own.nameHelp')} value={o.name} onInput={(name) => setO({ ...o, name })} />
         <Field label={t('own.room')} value={o.room} onInput={(room) => setO({ ...o, room })} />
-        {link.kind === 'mqtt' && <Select label={t('own.type')} value={o.type} onChange={(type) => setO({ ...o, type })} options={[['digital', t('own.digital')], ['analog', t('own.analog')], ['text', t('own.text')]]} />}
+        {(link.kind === 'mqtt' || link.attr) && <Select label={t('own.type')} {...(link.kind === 'entity' && o.type === 'text' ? { help: t('own.attributeOnlyDirect') } : {})} value={o.type} onChange={(type) => setO({ ...o, type })} options={[['digital', t('own.digital')], ['analog', t('own.analog')], ['text', t('own.text')]]} />}
         {o.type === 'analog' && <Field label={t('own.unit')} value={o.unit} placeholder="°C" onInput={(unit) => setO({ ...o, unit })} />}
       </>}
       {ask && <ConfirmBox state={confirmed} onChange={setConfirmed} device={askDevice || !askBlock} block={askBlock} />}

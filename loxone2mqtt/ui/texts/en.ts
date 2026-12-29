@@ -43,7 +43,7 @@ export const en: Record<keyof typeof de, string> = {
   'source.loxone': 'Loxone', 'source.ha': 'Home Assistant', 'source.own': 'Own',
   'direction.toHa': 'goes to', 'direction.toLoxone': 'goes to', 'direction.both': 'both ways with', 'direction.none': 'not transferred',
   'cat.switch': 'Switch', 'cat.light': 'Light', 'cat.cover': 'Shades and gates', 'cat.climate': 'Heating and climate', 'cat.sensor': 'Reading', 'cat.binary': 'Detector',
-  'cat.button': 'Push button', 'cat.scene': 'Scene', 'cat.number': 'Number', 'cat.select': 'Choice', 'cat.text': 'Text', 'cat.lock': 'Lock', 'cat.alarm': 'Alarm system', 'cat.other': 'Other',
+  'cat.button': 'Push button', 'cat.scene': 'Scene', 'cat.number': 'Number', 'cat.select': 'Choice', 'cat.text': 'Text', 'cat.lock': 'Lock', 'cat.alarm': 'Alarm system', 'cat.weather': 'Weather', 'cat.other': 'Other',
   'status.ok': 'Works', 'status.waiting': 'Waiting', 'status.problem': 'Problem', 'status.linked': 'Connected', 'status.unsupported': 'Display only', 'status.off': 'Not transferred',
   'value.on': 'On', 'value.off': 'Off', 'value.open': 'Open', 'value.closed': 'Closed', 'value.opening': 'Opening', 'value.closing': 'Closing', 'value.stopped': 'Partly open',
   'value.locked': 'Locked', 'value.unlocked': 'Unlocked', 'value.unavailable': 'Unavailable', 'value.active': 'Active', 'value.idle': 'Idle',
@@ -55,7 +55,7 @@ export const en: Record<keyof typeof de, string> = {
   'ch.on': 'On/off', 'ch.brightness': 'Brightness', 'ch.color': 'Colour', 'ch.colorTemp': 'Colour temperature', 'ch.mood': 'Mood', 'ch.position': 'Position', 'ch.tilt': 'Slats',
   'ch.open': 'Open', 'ch.close': 'Close', 'ch.stop': 'Stop', 'ch.closed': 'Closed', 'ch.isOpen': 'Open', 'ch.current': 'Current temperature', 'ch.target': 'Target temperature', 'ch.mode': 'Mode',
   'ch.heating': 'Heating now', 'ch.humidity': 'Humidity', 'ch.press': 'Trigger', 'ch.text': 'Text', 'ch.option': 'Choice as text', 'ch.index': 'Choice as number',
-  'ch.value': 'Value', 'ch.lock': 'Locked', 'ch.armed': 'Armed', 'ch.triggered': 'Alarm', 'ch.speed': 'Speed', 'ch.available': 'Reachable',
+  'ch.value': 'Value', 'ch.lock': 'Locked', 'ch.armed': 'Armed', 'ch.triggered': 'Alarm', 'ch.speed': 'Speed', 'ch.temperature': 'Temperature', 'ch.pressure': 'Air pressure', 'ch.windSpeed': 'Wind speed', 'ch.condition': 'Conditions', 'ch.available': 'Reachable',
 
   'way.direct': 'Directly connected to a block', 'way.xml': 'Through a template for Loxone Config',
   'details.press': 'Trigger', 'details.turnOn': 'Turn on', 'details.turnOff': 'Turn off', 'details.test': 'Test',
@@ -105,6 +105,7 @@ export const en: Record<keyof typeof de, string> = {
 
   'own.title': 'New input/output for Loxone', 'own.edit': 'Edit input/output', 'own.deleteAsk': 'Really delete this input/output?',
   'own.with': 'Connect to what?', 'own.entity': 'Device from Home Assistant', 'own.mqtt': 'MQTT topic', 'own.other': 'Choose another device', 'own.find': 'Find device', 'own.value': 'Which value?',
+  'own.attribute': 'Attribute', 'own.attributeNone': 'None, the state of the device', 'own.attributeHelp': 'An additional value of the device. It only goes to Loxone. For the state and an attribute, create two inputs.', 'own.attributeOnlyDirect': 'Texts only work with “Connect directly”, not with a template.',
   'own.direction': 'Direction', 'own.both': 'Both directions', 'own.toLoxone': 'Only value to Loxone', 'own.fromLoxone': 'Only command from Loxone',
   'own.stateTopic': 'Topic with the value', 'own.stateHelp': 'For example garden/pump/state', 'own.commandTopic': 'Topic for commands', 'own.commandHelp': 'For example garden/pump/set. On and off are sent the way the value arrives, otherwise as ON and OFF.',
   'own.path': 'Field in the JSON', 'own.pathHelp': 'Only needed if the message contains several values, for example sensor.temperature',
@@ -174,6 +175,7 @@ export const en: Record<keyof typeof de, string> = {
 
   'item.gone': 'This device no longer exists', 'item.gone.do': 'It was deleted or is no longer visible to the user. If it returns, it is transferred again. Otherwise deselect it.',
   'item.blockGone': 'The connected block is missing in Loxone', 'item.blockGone.do': 'It was deleted or is no longer visible to the user. Choose another one under "Change connection".',
+  'item.noAttribute': 'The device reports no matching value for the attribute “{name}” at the moment', 'item.noAttribute.do': 'Some devices only report it while they are switched on. If nothing arrives for a while, edit the input and check attribute and type.',
   'item.unavailable': 'The device is unavailable in Home Assistant', 'item.unavailable.do': 'Check the power and radio connection of the device.',
   'item.unsupported': 'This type can only be displayed: {type}', 'item.unsupported.do': 'It cannot be transferred yet.',
   'item.noExport': 'The template has not been created yet', 'item.noExport.do': 'Create it from the overview.', 'item.noImport': 'The template has not been reported as imported', 'item.noImport.do': 'Follow the instructions on the overview.',

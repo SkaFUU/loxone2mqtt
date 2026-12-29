@@ -4,7 +4,7 @@ export type Source = 'loxone' | 'ha' | 'own';
 
 export type Category =
   | 'switch' | 'light' | 'cover' | 'climate' | 'sensor' | 'binary' | 'button'
-  | 'scene' | 'number' | 'select' | 'text' | 'lock' | 'alarm' | 'other';
+  | 'scene' | 'number' | 'select' | 'text' | 'lock' | 'alarm' | 'weather' | 'other';
 
 /** Texts for people travel as a code plus parameters; the UI translates them. */
 export interface Msg { code: string; params?: Record<string, string | number> }
@@ -133,12 +133,16 @@ export interface PointInfo {
 
 export interface Candidate { uuid: string; name: string; room: string; type: string; score: number; usedBy?: string; /** Door, gate, lock or alarm system. */ sensitive: boolean }
 
+/** One attribute of an entity that can be used for an own input, with a guess of what it is. */
+export interface AttributeInfo { name: string; type: OwnInput['type']; unit: string; value: ItemValue }
+
 export interface ItemDetails {
   id: string;
   points: PointInfo[];
   candidates: Record<string, Candidate[]>;
   advanced: { label: string; value: string }[];
   own?: OwnInput;
+  attributes?: AttributeInfo[];
 }
 
 export interface OwnInput {
@@ -149,7 +153,8 @@ export interface OwnInput {
   unit: string;
   direction: 'toLoxone' | 'fromLoxone' | 'both';
   link:
-    | { kind: 'entity'; itemId: string; ch: string }
+    /** With `attr` that attribute of the entity travels to Loxone instead of its state; `ch` is empty then. */
+    | { kind: 'entity'; itemId: string; ch: string; attr?: string }
     | { kind: 'mqtt'; stateTopic: string; commandTopic: string; path: string };
 }
 

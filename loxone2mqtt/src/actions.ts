@@ -10,6 +10,7 @@ import { cleanConfig, cleanOwn, newKey, validPort, validTopic, type Link, type S
 import { haSocketUrl } from './ha/client.ts';
 import { parseAddress } from './loxone/protocol.ts';
 import { blockPort, similarity } from './mapping/blocks.ts';
+import { attributesOf } from './mapping/attributes.ts';
 import { ownDrivesOther, ownNeedsConfirm, pointValue } from './mapping/common.ts';
 import { slug } from './mapping/loxone.ts';
 import { isPlainTopic } from './own.ts';
@@ -266,6 +267,7 @@ export class Actions {
     const link = b.cfg.links[id], on = link && !link.off ? link : undefined;
     const own = b.own.get(id)?.o;
     const ends = b.ends(id);
+    const state = id.startsWith(HA) ? b.ha.states.get(id.slice(HA.length)) : undefined;
     add('id', own ? id : id.slice(HA.length));
     if (own?.link.kind === 'entity') add('id', own.link.itemId.slice(HA.length));
     if (own?.link.kind === 'mqtt') { add('topic', own.link.stateTopic); add('topic', own.link.commandTopic); }
@@ -288,6 +290,7 @@ export class Actions {
         };
       }),
       candidates: Object.fromEntries(ends.map((e) => [e.ch, this.candidates(id, e)])),
+      ...(state ? { attributes: attributesOf(state) } : {}),
     };
   }
 
@@ -365,7 +368,7 @@ export class Actions {
       if ((o.direction !== 'fromLoxone' && !l.stateTopic) || (o.direction !== 'toLoxone' && !l.commandTopic)) fail('own.incomplete');
       for (const t of [l.stateTopic, l.commandTopic]) if (t && (!isPlainTopic(t) || t.startsWith(`${b.cfg.mqtt.baseTopic}/`))) fail('own.badTopic');
     } else {
-      if (!l.itemId.startsWith(HA) || !l.ch) fail('own.incomplete');
+      if (!l.itemId.startsWith(HA) || !(l.ch || l.attr)) fail('own.incomplete');
       if (!b.haDevices.has(l.itemId.slice(HA.length))) fail('item.gone');
     }
     const old = text(x.id);

@@ -384,6 +384,85 @@ describe('with templates', () => {
     await until('the imported input keeps working', () => input('Lampe ist an') === 0);
   });
 
+  describe('an attribute instead of the state', () => {
+    const at = (attr: string, x: object = {}) => ({ name: 'Extra', room: '', type: 'analog', unit: '', direction: 'both', link: { kind: 'entity', itemId: `${HA}sensor.akku`, ch: 'value', attr }, ...x });
+    const save = async (x: object) => (await w.do<{ id: string }>('own/save', x)).id;
+    before(async () => {
+      w.ha.add('sensor.akku', '21.5', { friendly_name: 'Fühler', unit_of_measurement: '°C', battery_level: 87, charging: true, mode: 'eco', serial: null, list: [1], nested: { a: 1 }, wind_speed: 3, wind_speed_unit: 'm/s', access_token: 'geheim' });
+      await until('known', () => { w.bridge.flush(); return w.bridge.items.has(`${HA}sensor.akku`) && w.bridge.ha.entities.has('sensor.akku'); });
+    });
+
+    test('offers single values with type and unit, no lists and no secrets', async () => {
+      const d = await w.do<ItemDetails>('item/details', { id: `${HA}sensor.akku` });
+      assert.deepEqual(d.attributes, [
+        { name: 'battery_level', type: 'analog', unit: '%', value: { num: 87, unit: '%' } },
+        { name: 'charging', type: 'digital', unit: '', value: { on: true } },
+        { name: 'mode', type: 'text', unit: '', value: { text: 'eco' } },
+        { name: 'wind_speed', type: 'analog', unit: 'm/s', value: { num: 3, unit: 'm/s' } },
+      ]);
+      assert.equal((await w.do<ItemDetails>('item/details', { id: LOX + U.lamp })).attributes, undefined);
+    });
+
+    test('a number travels over a template, also when only the attribute changes', async () => {
+      const id = await save(at('battery_level', { name: 'Fühler Akku', unit: '%' }));
+      const o = Object.values(w.bridge.cfg.own).find((x) => x.name === 'Fühler Akku')!;
+      assert.deepEqual([o.direction, o.link], ['toLoxone', { kind: 'entity', itemId: `${HA}sensor.akku`, ch: '', attr: 'battery_level' }]);
+      await w.add(id);
+      const e = await w.export('one', id);
+      assert.deepEqual(e.files.map((f) => f.kind), ['in'], 'attributes cannot be set');
+      await until('87', () => input('Fühler Akku') === 87);
+      w.ha.set('sensor.akku', '21.5', { battery_level: 86 });
+      await until('86', () => input('Fühler Akku') === 86);
+      assert.equal(w.item(id).status, 'ok');
+      // Nothing is sent for a missing value, and the page says why.
+      w.ha.set('sensor.akku', '21.5', { battery_level: null });
+      await until('noticed', () => w.item(id).problem?.code === 'item.noAttribute');
+      assert.equal(w.item(id).status, 'waiting');
+      w.ha.set('sensor.akku', 'unavailable', { battery_level: 5 });
+      await until('unavailable', () => w.item(id).problem?.code === 'item.unavailable');
+      await w.calm();
+      assert.equal(input('Fühler Akku'), 86);
+      w.ha.set('sensor.akku', '21.5', { battery_level: 80 });
+      await until('80', () => input('Fühler Akku') === 80);
+      w.ha.rename('sensor.akku', 'sensor.akku_neu');
+      w.ha.set('sensor.akku_neu', '21.5', { battery_level: 79 });
+      await until('still connected after renaming', () => input('Fühler Akku') === 79);
+      w.ha.rename('sensor.akku_neu', 'sensor.akku');
+      await until('old name', () => w.bridge.haDevices.has('sensor.akku') && JSON.stringify(w.bridge.cfg.own).includes('sensor.akku"'));
+      await w.do('own/delete', { id });
+    });
+
+    test('on/off and text go directly to a block', async () => {
+      const direct = (id: string, ch: string, uuid: string, confirmed = false) => w.do('link/save', { id, way: 'direct', confirmed, points: [{ ch, uuid, active: true }] });
+      const on = await save(at('charging', { type: 'digital' })), text = await save(at('mode', { type: 'text' }));
+      await direct(on, 'on', U.viSwitch);
+      await direct(text, 'text', U.text);
+      await until('charging', () => w.sim.find('VI Steckdose Büro').states!.active === 1);
+      await until('mode', () => w.sim.find('Nachricht').states!.text === 'eco');
+      w.ha.set('sensor.akku', '21.5', { charging: false, mode: 'boost' });
+      await until('not charging', () => w.sim.find('VI Steckdose Büro').states!.active === 0);
+      await until('new mode', () => w.sim.find('Nachricht').states!.text === 'boost');
+      await w.do('own/delete', { id: on });
+      await w.do('own/delete', { id: text });
+    });
+
+    test('[L36] an attribute that drives a gate of the Miniserver needs a confirmation, another attribute again', async () => {
+      const uuid = '20000001-0000-0044-ffff000000000001';
+      w.sim.controls.push({ ...w.sim.find('VI Steckdose Büro'), uuid, name: 'Hoftor Antrieb', states: { active: 0 } });
+      w.sim.lastModified += '1';
+      w.sim.dropAll();
+      await until('the gate is known', () => w.bridge.lox.online && w.bridge.lox.structure!.byUuid.has(uuid));
+      await w.ready();
+      const id = await save(at('charging', { type: 'digital' }));
+      const link = (confirmed: boolean) => w.do('link/save', { id, way: 'direct', confirmed, points: [{ ch: 'on', uuid, active: true }] });
+      await assert.rejects(link(false), /link.confirm/);
+      await link(true);
+      await assert.rejects(save({ id, ...at('battery_level', { type: 'digital' }) }), /link.confirm/);
+      await save({ id, ...at('charging', { type: 'digital', name: 'Anderer Name' }) });
+      await w.do('own/delete', { id });
+    });
+  });
+
   test('[L36] editing a running point cannot reach a lock without a confirmation', async () => {
     const at = (itemId: string, ch: string, x: object = {}) => ({ name: 'Punkt', room: '', type: 'digital', unit: '', direction: 'both', link: { kind: 'entity', itemId, ch }, ...x });
     const { id } = await w.do<{ id: string }>('own/save', at(LAMP, 'on'));

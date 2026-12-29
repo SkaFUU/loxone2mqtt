@@ -16,6 +16,20 @@ function pick(payload: string, path: string): string | null {
   } catch { return null; }
 }
 
+const FIRST_NUMBER = /^[-+]?\d+(?:\.\d+)?/;
+export const pairOf = (s: string): [string, string] | undefined => PAIRS.find((x) => x.includes(s));
+
+/** A value that arrived as text, as the type somebody chose for it; null = does not fit. */
+export function readAs(type: OwnInput['type'], s: string): V | null {
+  if (type === 'text') return s;
+  // "21.5 °C" is a number for a person, so it is one here.
+  if (type === 'analog') { const n = num(s) ?? num(FIRST_NUMBER.exec(s)?.[0]); return n === null ? null : round(n); }
+  const p = pairOf(s);
+  if (p) return p[0] === s ? 1 : 0;
+  const n = num(s);
+  return n === null ? null : n ? 1 : 0;
+}
+
 /** One freely defined value; remembers how on and off are written, to answer in the same way. */
 export class OwnTopic {
   value: V | null = null;
@@ -27,19 +41,10 @@ export class OwnTopic {
     if (this.o.link.kind !== 'mqtt') return false;
     const s = pick(payload, this.o.link.path)?.trim();
     if (s === undefined) return false;
-    if (this.o.type === 'text') { this.value = s; return true; }
-    if (this.o.type === 'analog') {
-      // "21.5 °C" is a number for a person, so it is one here.
-      const n = num(s) ?? num(/^[-+]?\d+(?:\.\d+)?/.exec(s)?.[0]);
-      if (n === null) return false;
-      this.value = round(n);
-      return true;
-    }
-    const p = PAIRS.find((x) => x.includes(s));
-    if (p) { this.words = p; this.value = p[0] === s ? 1 : 0; return true; }
-    const n = num(s);
-    if (n === null) return false;
-    this.value = n ? 1 : 0;
+    const v = readAs(this.o.type, s);
+    if (v === null) return false;
+    if (this.o.type === 'digital') this.words = pairOf(s) ?? this.words;
+    this.value = v;
     return true;
   }
 

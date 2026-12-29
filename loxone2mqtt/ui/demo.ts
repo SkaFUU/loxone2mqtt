@@ -22,6 +22,7 @@ function sample(): Item[] {
     item('ha:switch.stehlampe', 'ha', 'Stehlampe', 'Wohnzimmer', 'switch', { on: true }, { direction: 'both' }),
     item('ha:media.tv', 'ha', 'Lichtband Fernseher', 'Wohnzimmer', 'light', { on: false }, { selected: true, direction: 'both', way: 'xml', status: 'waiting', problem: { code: 'item.noImport' } }),
     item('ha:sensor.co2', 'ha', 'Luftqualität CO₂', 'Wohnzimmer', 'sensor', { num: 612, unit: 'ppm' }),
+    item('ha:weather.zuhause', 'ha', 'Wetter', 'Garten', 'weather', { num: 8.4, unit: '°C' }),
     item('ha:lock.haustuer', 'ha', 'Haustürschloss', 'Eingang', 'lock', { code: 'locked' }, { sensitive: true, direction: 'both' }),
     item('lox:8', 'loxone', 'Klingel', 'Eingang', 'button', { code: 'idle' }, { isNew: true }),
     item('lox:9', 'loxone', 'Garagentor', 'Garage', 'cover', { code: 'closed' }, { sensitive: true, direction: 'both' }),
@@ -50,6 +51,7 @@ const CHANNELS: Partial<Record<Category, [string, PointInfo['type'], boolean, bo
   cover: [['position', 'analog', true, true, '%'], ['open', 'pulse', false, true], ['close', 'pulse', false, true], ['stop', 'pulse', false, true]],
   climate: [['current', 'analog', true, false, '°C'], ['target', 'analog', true, true, '°C']],
   lock: [['lock', 'digital', true, true]],
+  weather: [['temperature', 'analog', true, false, '°C'], ['humidity', 'analog', true, false, '%'], ['windSpeed', 'analog', true, false, 'km/h'], ['condition', 'text', true, false]],
   button: [['press', 'pulse', false, true]], scene: [['press', 'pulse', false, true]], binary: [['on', 'digital', true, false]],
 };
 
@@ -131,6 +133,7 @@ export function demoApi(kind: string): Api {
       ];
       return {
         id: i.id, points: points(i), candidates: i.source === 'loxone' ? {} : { on: blocks, brightness: [{ uuid: 'c', name: 'Regler Helligkeit', room: i.room, type: 'Slider', score: 40, sensitive: false }] },
+        ...(i.source === 'ha' ? { attributes: [{ name: 'battery_level', type: 'analog', unit: '%', value: { num: 87, unit: '%' } }, { name: 'charging', type: 'digital', unit: '', value: { on: false } }] } : {}),
         advanced: [{ label: 'adv.id', value: i.id }, { label: 'adv.type', value: i.type }],
         ...(i.source === 'own' ? { own: { id: i.id, name: i.name, room: i.room, type: 'digital', unit: '', direction: 'both', link: { kind: 'mqtt', stateTopic: 'garten/pumpe/status', commandTopic: 'garten/pumpe/set', path: '' } } satisfies OwnInput } : {}),
       };

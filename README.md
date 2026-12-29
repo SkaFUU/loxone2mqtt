@@ -6,7 +6,7 @@ Loxone2MQTT verbindet einen Loxone Miniserver und Home Assistant in beide Richtu
 
 - **Loxone → Home Assistant:** Ausgewählte Bausteine werden echte Geräte in Home Assistant, mit Raum und Status.
 - **Home Assistant → Loxone:** Ausgewählte Geräte werden direkt mit einem vorhandenen Baustein verbunden oder kommen als fertige Vorlage nach Loxone Config.
-- **Eigene Ein- und Ausgänge:** Du legst sie in der Oberfläche an und verknüpfst sie mit einem Home-Assistant-Gerät oder einem MQTT-Thema.
+- **Eigene Ein- und Ausgänge:** Du legst sie in der Oberfläche an und verknüpfst sie mit einem Home-Assistant-Gerät, einem seiner Attribute oder einem MQTT-Thema.
 
 > **Stand:** Version 0.1.0 ist nur gegen einen nachgebauten Miniserver getestet. Das Docker-Image baut und startet auf amd64 und aarch64. Als App in Home Assistant 2026.12.3 startet sie und verbindet sich von selbst mit MQTT und Home Assistant. An einem echten Miniserver und in Loxone Config hat sie noch niemand ausprobiert. Geh beim ersten Mal nach der [Checkliste](CHECKLIST.md) vor.
 
@@ -82,7 +82,9 @@ Loxone2MQTT ändert nie selbst etwas am Programm des Miniservers.
 
 **Aus Loxone:** Schalter, Taster, Dimmer, Lichtsteuerung mit Stimmungen, Farblicht, Beschattung, Tore, Raumregelung, Messwerte, Zähler, Melder, Zahlen, Auswahl und Texte. Unbekannte Bausteine werden angezeigt, aber nicht übertragen.
 
-**Aus Home Assistant:** Schalter, Licht, Rollläden, Klima, Sensoren, Melder, Taster, Szenen, Skripte, Zahlen, Auswahl, Texte, Lüfter, Schlösser und Alarmanlagen. Texte gehen nur über **Direkt verbinden**.
+**Aus Home Assistant:** Schalter, Licht, Rollläden, Klima, Sensoren, Melder, Taster, Szenen, Skripte, Zahlen, Auswahl, Texte, Lüfter, Schlösser, Alarmanlagen und Wetter (aktuelle Werte, keine Vorhersage). Texte gehen nur über **Direkt verbinden**.
+
+**Attribute:** Übertragen wird der Zustand eines Geräts. Brauchst du ein Attribut, etwa den Akkustand, wähle unter **Geräte → Neuer Ein-/Ausgang** das Gerät und darunter das Attribut. Attribute gehen nur nach Loxone.
 
 ## Sicherheit
 

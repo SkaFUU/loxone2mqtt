@@ -156,11 +156,26 @@ const alarm: Describe = (s) => ({
   value: (x) => ({ code: x.state === 'triggered' ? 'triggered' : x.state === 'disarmed' ? 'disarmed' : 'armed' }),
 });
 
+const weather: Describe = (s) => {
+  const value = (ch: string, key: string, unit: string): Channel[] => (attr(s, key) === null ? [] : [{ ch, type: 'analog', unit, tol: 0, read: live((x) => attr(x, key)) }]);
+  const unit = (key: string, usual: string): string => (typeof s.attributes[key] === 'string' ? s.attributes[key] : usual);
+  const degrees = unit('temperature_unit', '°C');
+  return {
+    category: 'weather',
+    channels: [
+      ...value('temperature', 'temperature', degrees), ...value('humidity', 'humidity', '%'),
+      ...value('pressure', 'pressure', unit('pressure_unit', 'hPa')), ...value('windSpeed', 'wind_speed', unit('wind_speed_unit', 'km/h')),
+      { ch: 'condition', type: 'text', tol: 0, read: live((x) => x.state) },
+    ],
+    value: (x) => { const t = attr(x, 'temperature'); return t === null ? { text: x.state } : { num: t, unit: degrees }; },
+  };
+};
+
 const DOMAINS: Record<string, Describe> = {
   switch: simpleSwitch('switch'), input_boolean: simpleSwitch('input_boolean'), light, cover, climate, sensor, binary_sensor: binary,
   button: press('button', 'press', 'button'), input_button: press('input_button', 'press', 'button'), scene: press('scene', 'turn_on', 'scene'), script: press('script', 'turn_on', 'button'),
   number: numberDomain('number'), input_number: numberDomain('input_number'), select: select('select'), input_select: select('input_select'),
-  text: textDomain('text'), input_text: textDomain('input_text'), fan, lock, alarm_control_panel: alarm,
+  text: textDomain('text'), input_text: textDomain('input_text'), fan, lock, alarm_control_panel: alarm, weather,
 };
 
 export const domainOf = (entityId: string): string => entityId.slice(0, entityId.indexOf('.'));
