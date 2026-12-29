@@ -70,3 +70,6 @@ Ergänzend gelten [DECISIONS.md](../DECISIONS.md) (Entscheidungen) und [LESSONS.
 - **O17** Direkte Verbindung: Ignoriert ein Gerät nach schnellem Aus, Ein, Aus nur den letzten Befehl, zeigt Loxone den tatsächlichen Zustand, aber ohne Meldung. Von einem Schalten am Gerät ist das nicht zu unterscheiden.
 - **O18** Direkte Verbindung: Antwortet ein Gerät sehr ungleichmäßig (etwa nach 0,7 s und dann erst nach 3,5 s), zeigt Loxone nach schnellem Schalten kurz den falschen Zustand und dann den richtigen. Das Gerät wird nicht falsch geschaltet. Bei langsamen Geräten kann eine Änderung am Gerät direkt danach weiterhin fast 5 s bis Loxone brauchen.
 - **O19** Ausgeschriebene Monatsnamen weiterer Sprachen, etwa „29 januari“, gelten als Zahl mit Einheit (`src/own.ts`).
+- **O20** Umstieg von Loxone2MQTT: Wurde ein Baustein nach der Sicherung aus dem Loxone-Programm gelöscht, bleibt sein alter Eintrag auf dem Broker.
+- **O21** Kein Test merkt es, wenn beim Umstieg nicht mehr auf die ersten Werte gewartet wird (`publish()` in `src/app.ts`).
+- **O22** Der Umstieg ist nur am nachgebauten Home Assistant geprüft, nicht als App mit Supervisor.
