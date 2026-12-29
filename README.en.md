@@ -1,19 +1,19 @@
-# Loxone2MQTT
+# LoxOnMQTT
 
 [Deutsche Version](README.md)
 
-Loxone2MQTT connects a Loxone Miniserver and Home Assistant in both directions. What you tick appears on the other side and can be operated there. Everything else stays where it is.
+LoxOnMQTT connects a Loxone Miniserver and Home Assistant in both directions. What you tick appears on the other side and can be operated there. Everything else stays where it is.
 
 - **Loxone → Home Assistant:** selected blocks become real devices in Home Assistant, with room and status.
 - **Home Assistant → Loxone:** selected devices are connected directly to an existing block, or reach Loxone Config as a ready-made template.
 - **Your own inputs and outputs:** create them in the user interface and link them to a Home Assistant device, one of its attributes or an MQTT topic.
 
-> **Status:** Loxone2MQTT is still young and has only been tested against a simulated Miniserver so far, not a real one. Back up your Loxone program and Home Assistant first, and start with something harmless such as a lamp.
+> **Status:** LoxOnMQTT is still young and has only been tested against a simulated Miniserver so far, not a real one. Back up your Loxone program and Home Assistant first, and start with something harmless such as a lamp.
 
 ## What you need
 
 - a Loxone Miniserver in the same network
-- a separate Loxone user for Loxone2MQTT, without two-factor login and with rights only to the blocks you want
+- a separate Loxone user for LoxOnMQTT, without two-factor login and with rights only to the blocks you want
 - Home Assistant with an MQTT broker and the **MQTT** integration set up
 - an amd64 or aarch64 machine, for example a Raspberry Pi with a 64-bit system
 
@@ -22,25 +22,25 @@ Loxone2MQTT connects a Loxone Miniserver and Home Assistant in both directions. 
 Apps (formerly add-ons) are only available with Home Assistant OS.
 
 1. Under **Settings → Apps**, install the **Mosquitto broker** app, start it and set up the **MQTT** integration.
-2. Open the app store, choose **Repositories** in the menu at the top right and add this address: `https://github.com/SkaFUU/loxone2mqtt`. Or use the link [Add repository](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FSkaFUU%2Floxone2mqtt).
-3. Install **Loxone2MQTT** from the app store. Home Assistant builds the app itself, which can take several minutes on a Raspberry Pi.
+2. Open the app store, choose **Repositories** in the menu at the top right and add this address: `https://github.com/SkaFUU/loxonmqtt`. Or use the link [Add repository](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FSkaFUU%2Floxonmqtt).
+3. Install **LoxOnMQTT** from the app store. Home Assistant builds the app itself, which can take several minutes on a Raspberry Pi.
 4. Start the app and switch on **Show in sidebar**.
 
 The app gets its access to Home Assistant and MQTT by itself.
 
 ## Installation with Docker
 
-In the folder `loxone2mqtt` that contains the `Dockerfile`:
+In the folder `loxonmqtt` that contains the `Dockerfile`:
 
 ```sh
-docker build -t loxone2mqtt .
+docker build -t loxonmqtt .
 ```
 
 ```yaml
 # compose.yaml
 services:
-  loxone2mqtt:
-    image: loxone2mqtt
+  loxonmqtt:
+    image: loxonmqtt
     restart: unless-stopped
     ports:
       - "8099:8099"   # user interface
@@ -74,7 +74,7 @@ There you also enter the MQTT broker and the address and access token of Home As
 | **Direct** | There already is a matching block, such as a switch. | nothing |
 | **Template** | You want new inputs and outputs for your program. | import two files, connect them, save to the Miniserver |
 
-Loxone2MQTT never changes the program on the Miniserver itself.
+LoxOnMQTT never changes the program on the Miniserver itself.
 
 ## Supported devices
 
@@ -102,15 +102,15 @@ The **overview** shows which connection is missing and what to do. The **log** i
 |---|---|
 | A block is missing from the list | Release it for the visualisation and for the user in Loxone Config, then save to the Miniserver. |
 | Values do not arrive through the template | Compare the UDP port of the virtual input with the one in the settings. |
-| Commands do not arrive through the template | Check the address in the virtual output. It must point to the machine running Loxone2MQTT, port 8098. |
+| Commands do not arrive through the template | Check the address in the virtual output. It must point to the machine running LoxOnMQTT, port 8098. |
 | Port 8098 is already in use | Release another port under **Network** of the app or in Docker, for example `9098:8098`. Enter the same port in the advanced part of the template settings and create the templates again. |
 | The address of the app is unknown | Enter it in the advanced part of the template settings. With Docker this is usually necessary. |
 
-None of this helps? [Report the problem on GitHub](https://github.com/SkaFUU/loxone2mqtt/issues/new/choose). Remove names, addresses and passwords from pictures and log first, because anybody can read them there.
+None of this helps? [Report the problem on GitHub](https://github.com/SkaFUU/loxonmqtt/issues/new/choose). Remove names, addresses and passwords from pictures and log first, because anybody can read them there.
 
 ## Development
 
-With Node.js 24, in the folder `loxone2mqtt`:
+With Node.js 24, in the folder `loxonmqtt`:
 
 ```sh
 npm ci

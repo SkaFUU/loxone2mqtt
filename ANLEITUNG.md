@@ -2,9 +2,9 @@
 
 Diese Anleitung beginnt bei einem frisch installierten Home Assistant und endet mit Geräten, die du von beiden Seiten bedienen kannst.
 
-> **Bitte zuerst lesen:** Loxone2MQTT 0.2.1 ist eine frühe Testversion. Installation und Start in Home Assistant sind mit Version 0.1.0 geprüft (Home Assistant 2026.12.3), das Zusammenspiel mit Loxone aber nur an einem nachgebauten Miniserver. Teste deshalb zuerst mit den harmlosen Testschaltern aus dieser Anleitung und lass Türen, Tore, Schlösser und Alarmanlage vorerst weg.
+> **Bitte zuerst lesen:** LoxOnMQTT 0.3.0 ist eine frühe Testversion. Installation und Start in Home Assistant sind mit Version 0.1.0 geprüft (Home Assistant 2026.12.3), das Zusammenspiel mit Loxone aber nur an einem nachgebauten Miniserver. Teste deshalb zuerst mit den harmlosen Testschaltern aus dieser Anleitung und lass Türen, Tore, Schlösser und Alarmanlage vorerst weg.
 
-**So hängt alles zusammen:** Loxone2MQTT läuft in Home Assistant und spricht über das Netzwerk mit dem Miniserver. Seine Geräte meldet es über MQTT an Home Assistant. MQTT ist ein Nachrichtendienst, die Zentrale dafür heißt **Mosquitto**.
+**So hängt alles zusammen:** LoxOnMQTT läuft in Home Assistant und spricht über das Netzwerk mit dem Miniserver. Seine Geräte meldet es über MQTT an Home Assistant. MQTT ist ein Nachrichtendienst, die Zentrale dafür heißt **Mosquitto**.
 
 | Schritt | Wo |
 |---|---|
@@ -12,11 +12,11 @@ Diese Anleitung beginnt bei einem frisch installierten Home Assistant und endet 
 | [2 Mosquitto installieren](#2-mosquitto-installieren) | Home Assistant |
 | [3 MQTT einrichten](#3-mqtt-einrichten) | Home Assistant |
 | [4 Testschalter und Benutzer in Loxone anlegen](#4-testschalter-und-benutzer-in-loxone-anlegen) | Loxone Config |
-| [5 Loxone2MQTT installieren](#5-loxone2mqtt-installieren) | Home Assistant |
-| [6 Mit dem Miniserver verbinden](#6-mit-dem-miniserver-verbinden) | Loxone2MQTT |
-| [7 Erstes Loxone-Gerät in Home Assistant](#7-erstes-loxone-gerät-in-home-assistant) | Loxone2MQTT |
-| [8 Erstes Home-Assistant-Gerät in Loxone](#8-erstes-home-assistant-gerät-in-loxone) | Loxone2MQTT |
-| [9 Deine echten Geräte](#9-deine-echten-geräte) | Loxone2MQTT |
+| [5 LoxOnMQTT installieren](#5-loxonmqtt-installieren) | Home Assistant |
+| [6 Mit dem Miniserver verbinden](#6-mit-dem-miniserver-verbinden) | LoxOnMQTT |
+| [7 Erstes Loxone-Gerät in Home Assistant](#7-erstes-loxone-gerät-in-home-assistant) | LoxOnMQTT |
+| [8 Erstes Home-Assistant-Gerät in Loxone](#8-erstes-home-assistant-gerät-in-loxone) | LoxOnMQTT |
+| [9 Deine echten Geräte](#9-deine-echten-geräte) | LoxOnMQTT |
 
 Danach: [Vorlage für Loxone Config](#zusatz-vorlage-für-loxone-config) · [Wenn etwas nicht klappt](#wenn-etwas-nicht-klappt) · [Updates](#updates) · [Rückmeldung](#rückmeldung)
 
@@ -56,7 +56,7 @@ An der Konfiguration von Mosquitto musst du nichts ändern.
 
 ### Brauche ich einen MQTT-Benutzer?
 
-**Für Loxone2MQTT nicht.** Home Assistant und Loxone2MQTT bekommen ihren Zugang zu Mosquitto automatisch.
+**Für LoxOnMQTT nicht.** Home Assistant und LoxOnMQTT bekommen ihren Zugang zu Mosquitto automatisch.
 
 Einen Benutzer brauchst du nur, wenn sich später **andere Geräte** selbst bei Mosquitto anmelden, zum Beispiel ein Shelly oder ein ESP:
 
@@ -74,9 +74,9 @@ Alles hier machst du in **Loxone Config**.
 1. Füge auf einer Seite zwei Bausteine **Schalter** ein und nenne sie `Test Loxone` und `Test Verbindung`. Schließe nichts an, dann kann beim Testen nichts passieren.
 2. Gib jedem einen Raum und eine Kategorie und setze in den Eigenschaften den Haken für die **Visualisierung**.
 
-**Eigener Benutzer für Loxone2MQTT**
+**Eigener Benutzer für LoxOnMQTT**
 
-3. Markiere im Peripheriebaum **Benutzer** und füge oben in der Leiste einen neuen Benutzer hinzu, zum Beispiel `loxone2mqtt`. Mit der Taste **F4** kannst du auch danach suchen.
+3. Markiere im Peripheriebaum **Benutzer** und füge oben in der Leiste einen neuen Benutzer hinzu, zum Beispiel `loxonmqtt`. Mit der Taste **F4** kannst du auch danach suchen.
 4. Vergib in den Eigenschaften ein langes Passwort. Schreib es dir auf, du brauchst es in Schritt 6.
 5. Erlaube den Zugriff über **App/Webinterface**. Zugriff mit Loxone Config, Benutzerverwaltung und die Gruppe **Vollzugriff** braucht er nicht.
 6. Schalte für ihn **keine Zwei-Faktor-Anmeldung** ein.
@@ -88,21 +88,21 @@ Alles hier machst du in **Loxone Config**.
 
 **Geschafft, wenn** du dich in der Loxone App mit dem neuen Benutzer anmelden kannst und beide Testschalter siehst.
 
-## 5 Loxone2MQTT installieren
+## 5 LoxOnMQTT installieren
 
 1. Öffne in Home Assistant **Einstellungen → Apps → App installieren**.
 2. Wähle oben rechts die drei Punkte und dann **Repositorys**.
 3. Füge diese Adresse ein und wähle **Hinzufügen**:
 
    ```text
-   https://github.com/SkaFUU/loxone2mqtt
+   https://github.com/SkaFUU/loxonmqtt
    ```
 
-4. Schließe das Fenster und suche **Loxone2MQTT**. Fehlt es, wähle im selben Menü **Nach Updates suchen** und lade die Seite neu.
+4. Schließe das Fenster und suche **LoxOnMQTT**. Fehlt es, wähle im selben Menü **Nach Updates suchen** und lade die Seite neu.
 5. Wähle **Installieren**. Home Assistant baut die App dabei selbst. Auf einem Raspberry Pi kann das einige Minuten dauern, lass die Seite so lange offen.
 6. Schalte **In Seitenleiste anzeigen** und **Watchdog** ein und wähle **Starten**.
 
-**Geschafft, wenn** links in der Seitenleiste **Loxone2MQTT** steht und sich beim Anklicken die Einrichtung öffnet.
+**Geschafft, wenn** links in der Seitenleiste **LoxOnMQTT** steht und sich beim Anklicken die Einrichtung öffnet.
 
 ## 6 Mit dem Miniserver verbinden
 
@@ -138,7 +138,7 @@ Zum Testen legst du in Home Assistant einen Schalter an, an dem nichts hängt:
 
 Jetzt verbindest du ihn mit dem zweiten Testschalter in Loxone:
 
-3. Suche in Loxone2MQTT unter **Geräte** nach `Test HA` und **klicke auf den Namen**, nicht auf den Haken.
+3. Suche in LoxOnMQTT unter **Geräte** nach `Test HA` und **klicke auf den Namen**, nicht auf den Haken.
 4. Wähle **In Loxone verfügbar machen**, dann **Direkt verbinden** und **Weiter**.
 
    ![Auswahl zwischen direkter Verbindung und Vorlage](docs/weg.png)
@@ -154,8 +154,8 @@ Damit läuft die Verbindung in beide Richtungen.
 
 **Von Loxone nach Home Assistant**
 
-1. Gib in Loxone Config weitere Bausteine für die Visualisierung und für den Benutzer `loxone2mqtt` frei und speichere in den Miniserver.
-2. Sie erscheinen danach in Loxone2MQTT mit der Markierung **Neu**. Hake sie an, dann **Prüfen** und **Übernehmen**.
+1. Gib in Loxone Config weitere Bausteine für die Visualisierung und für den Benutzer `loxonmqtt` frei und speichere in den Miniserver.
+2. Sie erscheinen danach in LoxOnMQTT mit der Markierung **Neu**. Hake sie an, dann **Prüfen** und **Übernehmen**.
 
 **Von Home Assistant nach Loxone**
 
@@ -164,9 +164,9 @@ Damit läuft die Verbindung in beide Richtungen.
 
 Der Baustein soll frei sein. Gibt dein Loxone-Programm ihm selbst einen Wert vor, arbeiten beide gegeneinander.
 
-**Türen, Tore, Schlösser und Alarmanlage** nimmst du erst dazu, wenn alles andere einige Tage zuverlässig läuft. Loxone2MQTT lässt sie bei **Alle auswählen** aus und fragt bei jedem einzeln nach. Teste sie nur, wenn du das Gerät dabei siehst.
+**Türen, Tore, Schlösser und Alarmanlage** nimmst du erst dazu, wenn alles andere einige Tage zuverlässig läuft. LoxOnMQTT lässt sie bei **Alle auswählen** aus und fragt bei jedem einzeln nach. Teste sie nur, wenn du das Gerät dabei siehst.
 
-Die Testschalter kannst du am Ende wieder löschen. Nimm sie vorher in Loxone2MQTT heraus: Haken entfernen, **Prüfen**, **Übernehmen**.
+Die Testschalter kannst du am Ende wieder löschen. Nimm sie vorher in LoxOnMQTT heraus: Haken entfernen, **Prüfen**, **Übernehmen**.
 
 ## Zusatz: Vorlage für Loxone Config
 
@@ -174,7 +174,7 @@ Das brauchst du nur, wenn du viele Werte aus Home Assistant als Ein- und Ausgän
 
 Den Import hat in Loxone Config noch niemand getestet. Sichere vorher dein Programm.
 
-1. Klicke in Loxone2MQTT auf das Gerät und wähle **In Loxone verfügbar machen → Vorlage für Loxone Config → Weiter**.
+1. Klicke in LoxOnMQTT auf das Gerät und wähle **In Loxone verfügbar machen → Vorlage für Loxone Config → Weiter**.
 2. Wähle aus, was du brauchst, und dann **Vorlage erstellen**. Folge danach der Anleitung auf dem Bildschirm:
 
    ![Anleitung zum Importieren](docs/vorlage.png)
@@ -182,20 +182,20 @@ Den Import hat in Loxone Config noch niemand getestet. Sichere vorher dein Progr
 3. Die Datei `VIU_…` gehört zu **Virtuelle Eingänge**, die Datei `VO_…` zu **Virtuelle Ausgänge**. Markiere den passenden Eintrag im Peripheriebaum. Je nach Version heißt der Import **Vordefinierte Geräte** oder **Gerätevorlagen**, darin **Vorlage importieren**.
 4. Taucht die Vorlage nach dem Import nicht auf, starte Loxone Config neu.
 5. Ziehe die neuen Ein- und Ausgänge auf eine Seite und verbinde sie. Verbinde den Eingang eines Geräts nicht direkt mit dem Ausgang desselben Geräts.
-6. Speichere in den Miniserver und wähle in Loxone2MQTT **Ist importiert, jetzt prüfen**.
+6. Speichere in den Miniserver und wähle in LoxOnMQTT **Ist importiert, jetzt prüfen**.
 
 Die Datei `VO_…` enthält einen geheimen Schlüssel. Gib sie nicht weiter.
 
 ## Wenn etwas nicht klappt
 
-Schau zuerst in Loxone2MQTT auf die **Übersicht**. Dort steht, welche Verbindung fehlt und was zu tun ist.
+Schau zuerst in LoxOnMQTT auf die **Übersicht**. Dort steht, welche Verbindung fehlt und was zu tun ist.
 
 | Problem | Lösung |
 |---|---|
 | Unter **Einstellungen** gibt es weder **Apps** noch **Add-ons** | Home Assistant läuft ohne Home Assistant OS. Nimm die [Installation mit Docker](README.md#installation-mit-docker). |
-| Loxone2MQTT fehlt nach dem Hinzufügen der Adresse | Wähle **Nach Updates suchen** und lade die Seite neu. Die App braucht ein 64-Bit-System. |
+| LoxOnMQTT fehlt nach dem Hinzufügen der Adresse | Wähle **Nach Updates suchen** und lade die Seite neu. Die App braucht ein 64-Bit-System. |
 | Die Installation bricht ab | Prüfe die Internetverbindung und den freien Speicher und versuche es noch einmal. Die Meldung steht unter **Einstellungen → System → Protokolle**, oben rechts bei **Supervisor**. |
-| „In Home Assistant ist kein MQTT-Broker eingerichtet“ | Prüfe, ob **Mosquitto broker** läuft, und starte danach Loxone2MQTT neu. |
+| „In Home Assistant ist kein MQTT-Broker eingerichtet“ | Prüfe, ob **Mosquitto broker** läuft, und starte danach LoxOnMQTT neu. |
 | MQTT ist verbunden, aber in Home Assistant erscheint kein Gerät | Die Integration **MQTT** fehlt noch, siehe [Schritt 3](#3-mqtt-einrichten). |
 | „Benutzer oder Passwort stimmt nicht“ | Melde dich zum Vergleich in der Loxone App mit demselben Benutzer an. |
 | Der Miniserver ist nicht erreichbar | Prüfe die IP-Adresse und ob beide Geräte im selben Netzwerk sind, nicht im Gäste-WLAN. |
@@ -204,7 +204,7 @@ Schau zuerst in Loxone2MQTT auf die **Übersicht**. Dort steht, welche Verbindun
 | Loxone übernimmt den Wert nicht | Dein Loxone-Programm gibt dem Baustein einen anderen Wert vor. Nimm einen freien Baustein. |
 | Die Vorlage überträgt nichts | Siehe [Problemlösung in der README](README.md#wenn-etwas-nicht-klappt). |
 
-**Alles wieder rückgängig machen:** Entferne in Loxone2MQTT alle Haken, übernimm die Änderung und deinstalliere danach die App. Am Loxone-Programm ändert Loxone2MQTT nie etwas. Testschalter, Benutzer und importierte Vorlagen löschst du selbst in Loxone Config.
+**Alles wieder rückgängig machen:** Entferne in LoxOnMQTT alle Haken, übernimm die Änderung und deinstalliere danach die App. Am Loxone-Programm ändert LoxOnMQTT nie etwas. Testschalter, Benutzer und importierte Vorlagen löschst du selbst in Loxone Config.
 
 ## Updates
 
@@ -212,11 +212,11 @@ Gibt es eine neue Version, zeigt Home Assistant sie unter **Einstellungen** an. 
 
 ## Rückmeldung
 
-Klappt etwas nicht, [melde es auf GitHub](https://github.com/SkaFUU/loxone2mqtt/issues/new/choose). Dafür brauchst du dort ein kostenloses Konto. Hilfreich sind:
+Klappt etwas nicht, [melde es auf GitHub](https://github.com/SkaFUU/loxonmqtt/issues/new/choose). Dafür brauchst du dort ein kostenloses Konto. Hilfreich sind:
 
 - Modell und Firmware des Miniservers (steht nach **Verbindung testen** da) und die Version von Loxone Config
 - bei welchem Schritt es gehakt hat, am besten mit Bildschirmfoto
 - Menüs, die bei dir anders heißen als hier
-- die Zeilen aus **Einstellungen → Protokoll** in Loxone2MQTT
+- die Zeilen aus **Einstellungen → Protokoll** in LoxOnMQTT
 
 Auf GitHub kann jeder mitlesen. Bildschirmfotos und Protokoll können Namen von Räumen und Geräten sowie Adressen aus deinem Netzwerk enthalten, mach sie vorher unkenntlich. Passwörter gehören nie hinein.

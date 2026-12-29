@@ -1,4 +1,4 @@
-# Loxone2MQTT
+# LoxOnMQTT
 
 Home-Assistant-App (auch als Docker-Container), die einen Loxone Miniserver und Home Assistant in beide Richtungen verbindet. TypeScript auf Node.js 24, Oberfläche mit Preact.
 
@@ -8,7 +8,7 @@ Home-Assistant-App (auch als Docker-Container), die einen Loxone Miniserver und 
 
 ## Befehle
 
-Im Ordner `loxone2mqtt`: `npm ci`, `npm run typecheck`, `npm test`, `npm run build`. `npm run demo` startet alles mit nachgebauten Gegenstellen.
+Im Ordner `loxonmqtt`: `npm ci`, `npm run typecheck`, `npm test`, `npm run build`. `npm run demo` startet alles mit nachgebauten Gegenstellen.
 
 ## Projektregeln
 
@@ -16,7 +16,7 @@ Im Ordner `loxone2mqtt`: `npm ci`, `npm run typecheck`, `npm test`, `npm run bui
 - Das Repository ist öffentlich: keine Passwörter, echten Adressen oder privaten Angaben.
 - Keinen Code, keine Texte und keine Gestaltung aus anderen Projekten übernehmen.
 - Nie behaupten, dass etwas am echten Miniserver oder in Loxone Config funktioniert, solange es dort niemand getestet hat.
-- Home Assistant bietet ein Update nur an, wenn `version` in `loxone2mqtt/config.yaml` steigt.
+- Home Assistant bietet ein Update nur an, wenn `version` in `loxonmqtt/config.yaml` steigt.
 
 ## Arbeitsweise
 

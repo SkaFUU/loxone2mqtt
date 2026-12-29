@@ -16,7 +16,7 @@ Decisions taken without asking, newest topics at the end. Each can be changed la
 10. **Without a password the plain Docker variant shows a reminder** (`UI_PASSWORD`). In the app variant only Ingress may open the UI.
 11. **The Miniserver may use its self-signed address without certificate check** only if the user ticks it.
 12. **Entities of the `loxone` integration are not offered** for the way to Loxone, they come from there.
-13. **The repository is public** at `github.com/SkaFUU/loxone2mqtt`, because Home Assistant installs apps from there. GitHub builds and starts the image on both
+13. **The repository is public** at `github.com/SkaFUU/loxonmqtt`, because Home Assistant installs apps from there. GitHub builds and starts the image on both
     architectures after every push; Home Assistant builds its own.
 14. **The command port in the settings is the one the Miniserver sees.** The program always listens on `COMMAND_PORT` (8098),
     so a container can map it to any other port.
@@ -37,3 +37,4 @@ Decisions taken without asking, newest topics at the end. Each can be changed la
 29. **Connecting a device directly to a gate, door, lock or alarm system of the Miniserver needs the same confirmation**, because the device in Home Assistant then operates it. Editing the source of such a point asks again. A block that is only read asks nothing.
 30. **Whatever is named after a garage, a driveway or a yard counts as a gate**, unless its name says it is something else, such as a light, a socket or a pump. Lights and heating are recognised by their type. A switch called just "Garage" therefore asks once.
 31. **An attribute of an entity can be the source of an own input, but only towards Loxone**, because Home Assistant has no general way to set an attribute. Only single values of supported kinds of devices are offered, no lists and nothing whose name suggests a password or token. Type and unit are suggestions, since Home Assistant describes neither. The weather is a device of its own, as everybody needs the same few attributes of it.
+32. **The project is called LoxOnMQTT since 0.3.0**, because an older, unrelated project is already named loxone2mqtt. Folder, slug, topics and identifiers changed with it, which was cheap as long as nobody used it on a real Miniserver. Backups under the old name can still be restored.

@@ -10,8 +10,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Version von Loxone2MQTT / Loxone2MQTT version
-      placeholder: "0.2.1"
+      label: Version von LoxOnMQTT / LoxOnMQTT version
+      placeholder: "0.3.0"
     validations:
       required: true
   - type: input

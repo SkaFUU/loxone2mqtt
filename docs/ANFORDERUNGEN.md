@@ -1,6 +1,6 @@
 # Anforderungen
 
-Was Loxone2MQTT können muss. Jeder Punkt ist prüfbar, die Nummern bleiben fest. Neue Punkte kommen ans Ende ihres Abschnitts. „(Annahme)“ heißt: aus Code oder Dokumentation abgeleitet, vom Auftraggeber nicht ausdrücklich verlangt.
+Was LoxOnMQTT können muss. Jeder Punkt ist prüfbar, die Nummern bleiben fest. Neue Punkte kommen ans Ende ihres Abschnitts. „(Annahme)“ heißt: aus Code oder Dokumentation abgeleitet, vom Auftraggeber nicht ausdrücklich verlangt.
 
 Ergänzend gelten [DECISIONS.md](../DECISIONS.md) (Entscheidungen) und [LESSONS.md](../LESSONS.md) (bekannte Fehlerquellen, L01 bis L37).
 
@@ -15,7 +15,7 @@ Ergänzend gelten [DECISIONS.md](../DECISIONS.md) (Entscheidungen) und [LESSONS.
 - **A2.1** Angehakte Geräte aus Home Assistant lassen sich in Loxone anzeigen und schalten.
 - **A2.2** Der Weg ist je Gerät wählbar: direkt mit einem vorhandenen Baustein verbinden oder als XML-Vorlage.
 - **A2.3** Der XML-Export enthält alle für die Vorlage angehakten Geräte und die selbst angelegten Ein- und Ausgänge. Die Dateien lassen sich in Loxone Config importieren.
-- **A2.4** Loxone2MQTT ändert nie selbst das Programm des Miniservers.
+- **A2.4** LoxOnMQTT ändert nie selbst das Programm des Miniservers.
 - **A2.5** Wetter-Entitäten aus Home Assistant sind ein eigenes Gerät. Temperatur, Luftfeuchte, Luftdruck und Windgeschwindigkeit kommen als einzelne Zahlen mit Einheit nach Loxone, soweit die Entität sie liefert, die Wetterlage als Text. Eine Vorhersage wird nicht übertragen.
 
 ## 3 Auswahl und eigene Ein- und Ausgänge

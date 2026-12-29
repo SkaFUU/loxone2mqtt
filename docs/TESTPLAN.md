@@ -64,7 +64,7 @@ Die Anleitung in der Oberfläche nennt die Menüs von Loxone Config nach bestem 
 
 Schalte vorher die Steckdose ein und beobachte, dass sie bei keinem Neustart ungewollt schaltet.
 
-- [ ] 6.1 Loxone2MQTT neu starten
+- [ ] 6.1 LoxOnMQTT neu starten
 - [ ] 6.2 Home Assistant neu starten
 - [ ] 6.3 MQTT-Broker neu starten
 - [ ] 6.4 Miniserver neu starten

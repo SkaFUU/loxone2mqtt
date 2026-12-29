@@ -1,19 +1,19 @@
-# Loxone2MQTT
+# LoxOnMQTT
 
 [English version](README.en.md)
 
-Loxone2MQTT verbindet einen Loxone Miniserver und Home Assistant in beide Richtungen. Was du anhakst, erscheint auf der anderen Seite und lässt sich dort bedienen. Alles andere bleibt, wo es ist.
+LoxOnMQTT verbindet einen Loxone Miniserver und Home Assistant in beide Richtungen. Was du anhakst, erscheint auf der anderen Seite und lässt sich dort bedienen. Alles andere bleibt, wo es ist.
 
 - **Loxone → Home Assistant:** Ausgewählte Bausteine werden echte Geräte in Home Assistant, mit Raum und Status.
 - **Home Assistant → Loxone:** Ausgewählte Geräte werden direkt mit einem vorhandenen Baustein verbunden oder kommen als fertige Vorlage nach Loxone Config.
 - **Eigene Ein- und Ausgänge:** Du legst sie in der Oberfläche an und verknüpfst sie mit einem Home-Assistant-Gerät, einem seiner Attribute oder einem MQTT-Thema.
 
-> **Stand:** Loxone2MQTT ist noch jung und bisher nur an einem nachgebauten Miniserver getestet, nicht an einem echten. Sichere vorher dein Loxone-Programm und Home Assistant und fang mit etwas Harmlosem an, zum Beispiel einer Lampe.
+> **Stand:** LoxOnMQTT ist noch jung und bisher nur an einem nachgebauten Miniserver getestet, nicht an einem echten. Sichere vorher dein Loxone-Programm und Home Assistant und fang mit etwas Harmlosem an, zum Beispiel einer Lampe.
 
 ## Was du brauchst
 
 - einen Loxone Miniserver im selben Netzwerk
-- einen eigenen Loxone-Benutzer für Loxone2MQTT, ohne Zwei-Faktor-Anmeldung und nur mit Rechten auf die gewünschten Bausteine
+- einen eigenen Loxone-Benutzer für LoxOnMQTT, ohne Zwei-Faktor-Anmeldung und nur mit Rechten auf die gewünschten Bausteine
 - Home Assistant mit einem MQTT-Broker und der eingerichteten Integration **MQTT**
 - einen Rechner mit amd64 oder aarch64, zum Beispiel einen Raspberry Pi mit 64-Bit-System
 
@@ -24,25 +24,25 @@ Neu bei Home Assistant? Die [Schritt-für-Schritt-Anleitung](ANLEITUNG.md) begin
 Apps (früher Add-ons) gibt es nur mit Home Assistant OS.
 
 1. Installiere unter **Einstellungen → Apps** die App **Mosquitto broker**, starte sie und richte die Integration **MQTT** ein.
-2. Öffne den App-Store, wähle oben rechts im Menü **Repositorys** und füge diese Adresse hinzu: `https://github.com/SkaFUU/loxone2mqtt`. Oder nimm den Link [Repository hinzufügen](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FSkaFUU%2Floxone2mqtt).
-3. Installiere **Loxone2MQTT** aus dem App-Store. Home Assistant baut die App dabei selbst, das kann auf einem Raspberry Pi einige Minuten dauern.
+2. Öffne den App-Store, wähle oben rechts im Menü **Repositorys** und füge diese Adresse hinzu: `https://github.com/SkaFUU/loxonmqtt`. Oder nimm den Link [Repository hinzufügen](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FSkaFUU%2Floxonmqtt).
+3. Installiere **LoxOnMQTT** aus dem App-Store. Home Assistant baut die App dabei selbst, das kann auf einem Raspberry Pi einige Minuten dauern.
 4. Starte die App und schalte **In Seitenleiste anzeigen** ein.
 
 Den Zugang zu Home Assistant und MQTT holt sich die App selbst.
 
 ## Installation mit Docker
 
-Im Ordner `loxone2mqtt`, in dem das `Dockerfile` liegt:
+Im Ordner `loxonmqtt`, in dem das `Dockerfile` liegt:
 
 ```sh
-docker build -t loxone2mqtt .
+docker build -t loxonmqtt .
 ```
 
 ```yaml
 # compose.yaml
 services:
-  loxone2mqtt:
-    image: loxone2mqtt
+  loxonmqtt:
+    image: loxonmqtt
     restart: unless-stopped
     ports:
       - "8099:8099"   # Oberfläche
@@ -76,7 +76,7 @@ Du trägst dort zusätzlich den MQTT-Broker sowie Adresse und Zugriffstoken von 
 | **Direkt verbinden** | Es gibt schon einen passenden Baustein, zum Beispiel einen Schalter. | nichts |
 | **Vorlage** | Du willst neue Ein- und Ausgänge für dein Programm. | zwei Dateien importieren, verbinden, ins Gerät speichern |
 
-Loxone2MQTT ändert nie selbst etwas am Programm des Miniservers.
+LoxOnMQTT ändert nie selbst etwas am Programm des Miniservers.
 
 ## Unterstützte Geräte
 
@@ -104,15 +104,15 @@ Die **Übersicht** zeigt, welche Verbindung fehlt und was zu tun ist. Mehr steht
 |---|---|
 | Ein Baustein fehlt in der Liste | Gib ihn in Loxone Config für die Visualisierung und für den Benutzer frei und speichere ins Gerät. |
 | Werte kommen über die Vorlage nicht an | Vergleiche den UDP-Port im virtuellen Eingang mit dem in den Einstellungen. |
-| Befehle kommen über die Vorlage nicht an | Prüfe die Adresse im virtuellen Ausgang. Sie muss auf den Rechner mit Loxone2MQTT zeigen, Port 8098. |
+| Befehle kommen über die Vorlage nicht an | Prüfe die Adresse im virtuellen Ausgang. Sie muss auf den Rechner mit LoxOnMQTT zeigen, Port 8098. |
 | Der Port 8098 ist schon belegt | Gib bei der App unter **Netzwerk** oder bei Docker einen anderen Port frei, zum Beispiel `9098:8098`. Trage denselben Port in den Einstellungen unter **Vorlagen für Loxone Config → Erweitert** ein und erstelle die Vorlagen neu. |
 | Die Adresse der App ist unbekannt | Trage sie in den Einstellungen unter **Vorlagen für Loxone Config → Erweitert** ein. Bei Docker ist das meist nötig. |
 
-Nichts davon hilft? [Melde den Fehler auf GitHub](https://github.com/SkaFUU/loxone2mqtt/issues/new/choose). Entferne vorher Namen, Adressen und Passwörter aus Bildern und Protokoll, denn dort kann jeder mitlesen.
+Nichts davon hilft? [Melde den Fehler auf GitHub](https://github.com/SkaFUU/loxonmqtt/issues/new/choose). Entferne vorher Namen, Adressen und Passwörter aus Bildern und Protokoll, denn dort kann jeder mitlesen.
 
 ## Entwicklung
 
-Mit Node.js 24, im Ordner `loxone2mqtt`:
+Mit Node.js 24, im Ordner `loxonmqtt`:
 
 ```sh
 npm ci

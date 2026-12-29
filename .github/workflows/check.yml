@@ -8,7 +8,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: loxone2mqtt
+        working-directory: loxonmqtt
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,13 +26,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t loxone2mqtt loxone2mqtt
+      - run: docker build -t loxonmqtt loxonmqtt
       - name: Start it and open the user interface
         run: |
-          docker run -d --name l2m -p 8099:8099 -p 8098:8098 loxone2mqtt
+          docker run -d --name l2m -p 8099:8099 -p 8098:8098 loxonmqtt
           for i in $(seq 20); do curl -fs http://127.0.0.1:8099/healthz && ok=1 && break; sleep 1; done
           docker logs l2m
           test "$ok" = 1
-          curl -fs http://127.0.0.1:8099/ | grep -q Loxone2MQTT
+          curl -fs http://127.0.0.1:8099/ | grep -q LoxOnMQTT
           docker stop l2m
           test "$(docker inspect -f '{{.State.ExitCode}}' l2m)" = 0
