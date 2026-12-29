@@ -8,7 +8,7 @@ Loxone2MQTT connects a Loxone Miniserver and Home Assistant in both directions. 
 - **Home Assistant → Loxone:** selected devices are connected directly to an existing block, or reach Loxone Config as a ready-made template.
 - **Your own inputs and outputs:** create them in the user interface and link them to a Home Assistant device or an MQTT topic.
 
-> **Status:** version 0.1.0 has only been tested against a simulated Miniserver. Nobody has tried it on a real Miniserver, in Loxone Config or as a finished Docker image yet. Follow the [checklist](CHECKLIST.md) (in German) the first time.
+> **Status:** version 0.1.0 has only been tested against a simulated Miniserver. The Docker image builds and starts on amd64 and aarch64. Nobody has tried it on a real Miniserver, in Loxone Config or as an app in Home Assistant yet. Follow the [checklist](CHECKLIST.md) (in German) the first time.
 
 ## What you need
 
