@@ -119,3 +119,7 @@ npm run demo        # ganzes System mit nachgebauten Gegenstellen
 ```
 
 Getroffene Entscheidungen stehen in [DECISIONS.md](DECISIONS.md), Erkenntnisse und die Tests dazu in [LESSONS.md](LESSONS.md).
+
+## Lizenz
+
+[MIT](LICENSE)

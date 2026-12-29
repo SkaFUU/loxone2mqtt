@@ -117,3 +117,7 @@ npm run demo        # the whole system with simulated counterparts
 ```
 
 Decisions are recorded in [DECISIONS.md](DECISIONS.md), lessons and their tests in [LESSONS.md](LESSONS.md).
+
+## License
+
+[MIT](LICENSE)
