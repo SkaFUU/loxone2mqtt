@@ -8,7 +8,7 @@ import { LoxoneClient, type LoxoneConfig, type LoxoneTuning } from './loxone/cli
 import type { LoxControl } from './loxone/structure.ts';
 import { parseAddress } from './loxone/protocol.ts';
 import { blockPort } from './mapping/blocks.ts';
-import { num, pointValue, type V } from './mapping/common.ts';
+import { ownGuarded, num, pointValue, type V } from './mapping/common.ts';
 import { describeEntity, isAvailable, isKnownDomain, type HaDevice } from './mapping/ha.ts';
 import { describe, type Ctx, type LoxDevice } from './mapping/loxone.ts';
 import { MqttLink, type MqttConfig, type MqttTuning, type SupervisorAccess } from './mqtt/client.ts';
@@ -613,6 +613,11 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
     if (linked) return { ...base, selected: false, status: 'linked', linkedTo: linked };
     if (!d.supported) return { ...base, selected: false, direction: 'none', status: 'unsupported', problem: { code: 'item.unsupported', params: { type: c.type } } };
     const info: Msg | null = c.secured ? { code: 'item.secured' } : c.readOnly && !d.category.match(/sensor|binary|text/) ? { code: 'item.readOnly' } : null;
+    // A protected push button has no state, so nothing of it would arrive in Home Assistant.
+    if (info && !d.entities.length) {
+      const problem: Msg = { code: 'item.nothingToShow' };
+      return chosen ? { ...base, selected: true, direction: 'none', status: 'problem', problem } : { ...base, selected: false, direction: 'none', status: 'unsupported', problem };
+    }
     if (!chosen) return { ...base, selected: false, status: 'off', ...(info ? { problem: info } : {}) };
     const p = this.loxProblems.get(uuid);
     const status: ItemStatus = p ? 'problem' : this.lox.online && this.mqtt.health.state === 'ok' ? 'ok' : 'waiting';
@@ -631,6 +636,11 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
     return link ? this.withLink(item, link) : item;
   }
 
+  ownGuarded(o: Parameters<typeof ownGuarded>[0]): boolean {
+    // Not known (Home Assistant is away, entity gone): in doubt it is a lock.
+    return ownGuarded(o, o.link.kind === 'entity' && this.haDevices.get(o.link.itemId.slice(HA.length))?.sensitive !== false);
+  }
+
   private ownItem(id: string): Item {
     const { o } = this.own.get(id)!;
     const target = o.link.kind === 'entity' ? this.haDevices.get(o.link.itemId.slice(HA.length)) : undefined;
@@ -640,7 +650,7 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
       id, source: 'own', name: o.name, room: o.room, type: o.link.kind === 'mqtt' ? 'mqtt' : 'entity',
       category: target?.category ?? (o.type === 'digital' ? (write ? 'switch' : 'binary') : o.type === 'analog' ? (write ? 'number' : 'sensor') : 'text'),
       value: e?.read ? pointValue(e.type, e.read(), e.unit) : null, selected: false,
-      direction: o.direction === 'toLoxone' ? 'toLoxone' : o.direction === 'fromLoxone' ? 'toHa' : 'both', sensitive: target?.sensitive === true && write, status: 'off', isNew: false,
+      direction: o.direction === 'toLoxone' ? 'toLoxone' : o.direction === 'fromLoxone' ? 'toHa' : 'both', sensitive: this.ownGuarded(o), status: 'off', isNew: false,
     };
     const link = this.cfg.links[id];
     return link && !link.off ? this.withLink(item, link) : item;

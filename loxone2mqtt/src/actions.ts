@@ -10,7 +10,7 @@ import { cleanConfig, cleanOwn, newKey, validPort, validTopic, type Link, type S
 import { haSocketUrl } from './ha/client.ts';
 import { parseAddress } from './loxone/protocol.ts';
 import { blockPort, similarity } from './mapping/blocks.ts';
-import { pointValue } from './mapping/common.ts';
+import { ownNeedsConfirm, pointValue } from './mapping/common.ts';
 import { slug } from './mapping/loxone.ts';
 import { isPlainTopic } from './own.ts';
 import { errText, hideSecret, logger, logLines } from './util/log.ts';
@@ -28,6 +28,12 @@ const obj = (v: unknown): Raw => (v && typeof v === 'object' && !Array.isArray(v
 const text = (v: unknown, max = 500): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const ids = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string'))] : []);
 const fail = (code: string, params?: Msg['params']): never => { throw new LinkError({ code, ...(params ? { params } : {}) }); };
+
+/** Where a password or token would go; empty = nowhere. */
+const loxTarget = (c: { address: string }): string => { const a = parseAddress(c.address); return a ? JSON.stringify(a) : ''; };
+const mqttTarget = (c: { host: string; port: number; tls: boolean }): string => (c.host ? JSON.stringify([c.host.toLowerCase(), c.port, c.tls]) : '');
+const haTarget = (c: { url: string }): string => haSocketUrl(c.url) ?? '';
+const moved = (from: string, to: string): boolean => to !== '' && from !== to;
 
 export interface Caller { /** Language of the browser. */ lang: 'de' | 'en' }
 
@@ -85,13 +91,19 @@ export class Actions {
     try { return await f(); } catch (e) { return { ok: false, msg: errorMsg(this.b, e), steps: [] }; }
   }
 
-  private password(v: unknown, saved: string): string { return typeof v === 'string' ? v : saved; }
+  /** A saved password or token only ever goes to the address it was entered for. */
+  private secret(v: unknown, saved: string, savedFor: string, target: string): string {
+    if (typeof v === 'string') return v;
+    if (saved && moved(savedFor, target)) fail('set.reenter');
+    return saved;
+  }
 
   private async testLoxone(x: Raw): Promise<TestResult> {
     const c = this.b.cfg.loxone;
+    const address = text(x.address) || c.address;
     const { info, structure } = await this.b.lox.test({
-      address: text(x.address) || c.address, user: text(x.user) || c.user, ignoreCertificate: x.ignoreCertificate === undefined ? c.ignoreCertificate : x.ignoreCertificate === true,
-      password: this.password(x.password, this.b.stores.secrets.data.loxonePassword),
+      address, user: text(x.user) || c.user, ignoreCertificate: x.ignoreCertificate === undefined ? c.ignoreCertificate : x.ignoreCertificate === true,
+      password: this.secret(x.password, this.b.stores.secrets.data.loxonePassword, loxTarget(c), loxTarget({ address })),
     });
     const n = structure.controls.length;
     return { ok: n > 0, msg: n ? { code: 'test.loxOk', params: { name: structure.name || info.serial } } : { code: 'test.loxNone' }, steps: [
@@ -103,16 +115,17 @@ export class Actions {
   private async testMqtt(x: Raw): Promise<TestResult> {
     const c = this.b.cfg.mqtt;
     const mode = x.mode === 'manual' || !this.b.opt.access ? 'manual' : 'auto';
+    const to = { host: text(x.host), port: validPort(x.port) ? x.port : 1883, tls: x.tls === true };
     await this.b.mqtt.test({
-      mode, host: text(x.host), port: validPort(x.port) ? x.port : 1883, user: text(x.user), tls: x.tls === true, baseTopic: c.baseTopic,
-      password: this.password(x.password, this.b.stores.secrets.data.mqttPassword), clientId: `loxone2mqtt_test_${randomBytes(4).toString('hex')}`,
+      mode, ...to, user: text(x.user), baseTopic: c.baseTopic,
+      password: mode === 'auto' ? '' : this.secret(x.password, this.b.stores.secrets.data.mqttPassword, mqttTarget(c), mqttTarget(to)), clientId: `loxone2mqtt_test_${randomBytes(4).toString('hex')}`,
     });
     return { ok: true, msg: { code: 'test.mqttOk' }, steps: [] };
   }
 
   private async testHa(x: Raw): Promise<TestResult> {
     const auto = x.mode !== 'manual' && !!this.b.opt.haUrl && !!this.b.opt.access;
-    const version = await this.b.ha.test(auto ? { url: this.b.opt.haUrl!, token: this.b.opt.access!.token, auto } : { url: text(x.url), token: this.password(x.token, this.b.stores.secrets.data.haToken).trim(), auto });
+    const version = await this.b.ha.test(auto ? { url: this.b.opt.haUrl!, token: this.b.opt.access!.token, auto } : { url: text(x.url), token: this.secret(x.token, this.b.stores.secrets.data.haToken, haTarget(this.b.cfg.ha), haTarget({ url: text(x.url) })).trim(), auto });
     return { ok: true, msg: { code: 'test.haOk', params: { version } }, steps: [] };
   }
 
@@ -130,18 +143,27 @@ export class Actions {
     for (const k of ['httpPort', 'udpPort'] as const) if (xml && xml[k] !== undefined && !validPort(xml[k])) fail('set.badPort');
     if (xml && b.opt.mode === 'docker' && xml.httpPort === 8099) fail('set.badPort');
 
+    const next = {
+      loxone: lox && { address: 'address' in lox ? text(lox.address) : cfg.loxone.address, user: 'user' in lox ? text(lox.user) : cfg.loxone.user, ignoreCertificate: 'ignoreCertificate' in lox ? lox.ignoreCertificate === true : cfg.loxone.ignoreCertificate },
+      mqtt: mq && cleanConfig({ mqtt: { ...cfg.mqtt, ...mq, host: 'host' in mq ? text(mq.host) : cfg.mqtt.host, user: 'user' in mq ? text(mq.user) : cfg.mqtt.user } }).mqtt,
+      ha: ha && cleanConfig({ ha: { ...cfg.ha, ...ha, url: 'url' in ha ? text(ha.url) : cfg.ha.url } }).ha,
+    };
+    if (next.loxone) this.secret(lox!.password, secrets.loxonePassword, loxTarget(cfg.loxone), loxTarget(next.loxone));
+    if (next.mqtt) this.secret(mq!.password, secrets.mqttPassword, mqttTarget(cfg.mqtt), mqttTarget(next.mqtt));
+    if (next.ha) this.secret(ha!.token, secrets.haToken, haTarget(cfg.ha), haTarget(next.ha));
+
     const secret = (v: unknown, k: 'loxonePassword' | 'mqttPassword' | 'haToken') => { if (typeof v === 'string') { secrets[k] = v; hideSecret(v); } };
-    if (lox) {
-      cfg.loxone = { address: 'address' in lox ? text(lox.address) : cfg.loxone.address, user: 'user' in lox ? text(lox.user) : cfg.loxone.user, ignoreCertificate: 'ignoreCertificate' in lox ? lox.ignoreCertificate === true : cfg.loxone.ignoreCertificate };
-      secret(lox.password, 'loxonePassword');
+    if (next.loxone) {
+      cfg.loxone = next.loxone;
+      secret(lox!.password, 'loxonePassword');
     }
-    if (mq) {
-      cfg.mqtt = cleanConfig({ mqtt: { ...cfg.mqtt, ...mq, host: 'host' in mq ? text(mq.host) : cfg.mqtt.host, user: 'user' in mq ? text(mq.user) : cfg.mqtt.user } }).mqtt;
-      secret(mq.password, 'mqttPassword');
+    if (next.mqtt) {
+      cfg.mqtt = next.mqtt;
+      secret(mq!.password, 'mqttPassword');
     }
-    if (ha) {
-      cfg.ha = cleanConfig({ ha: { ...cfg.ha, ...ha, url: 'url' in ha ? text(ha.url) : cfg.ha.url } }).ha;
-      secret(typeof ha.token === 'string' ? ha.token.trim() : null, 'haToken');
+    if (next.ha) {
+      cfg.ha = next.ha;
+      secret(typeof ha!.token === 'string' ? ha!.token.trim() : null, 'haToken');
     }
     if (xml) cfg.xml = { ...cleanConfig({ xml: { ...cfg.xml, ...xml } }).xml, bridgeHost: 'bridgeHost' in xml ? text(xml.bridgeHost).replace(/^https?:\/\//i, '').replace(/[/:].*$/, '') : cfg.xml.bridgeHost };
     if (x.lang === 'auto' || x.lang === 'de' || x.lang === 'en') cfg.lang = x.lang;
@@ -346,6 +368,8 @@ export class Actions {
     }
     const old = text(x.id);
     const id = old.startsWith(OWN) && b.cfg.own[old.slice(OWN.length)] ? old : OWN + randomBytes(5).toString('hex');
+    const known = b.cfg.links[id];
+    if (known && !known.off && x.confirmed !== true && ownNeedsConfirm(b.cfg.own[id.slice(OWN.length)], o, (p) => b.ownGuarded(p))) fail('link.confirm');
     const before = b.cfg.own[id.slice(OWN.length)], typeBefore = b.ends(id)[0]?.type;
     delete o.id;
     b.cfg.own[id.slice(OWN.length)] = o;
@@ -532,6 +556,11 @@ export class Actions {
     c.clientUuid = now.clientUuid;
     c.bridgeId = now.bridgeId;
     for (const e of c.exports) if (!e.files.every((f) => fs.existsSync(path.join(b.opt.dir, 'exports', e.id, f.name)))) e.files = [];
+    // A backup may name other addresses; the passwords saved here are not meant for them.
+    const s = b.stores.secrets.data;
+    if (moved(loxTarget(now.loxone), loxTarget(c.loxone))) s.loxonePassword = '';
+    if (moved(mqttTarget(now.mqtt), mqttTarget(c.mqtt))) s.mqttPassword = '';
+    if (moved(haTarget(now.ha), haTarget(c.ha))) s.haToken = '';
     b.stores.config.data = c;
     if (typeof x.templateKey === 'string' && /^[A-Za-z0-9_-]{32}$/.test(x.templateKey)) b.stores.secrets.data.urlToken = x.templateKey;
     b.save();

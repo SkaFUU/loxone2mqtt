@@ -31,6 +31,8 @@ describe('clicking through', { skip: chrome ? false : 'no Chrome found' }, () =>
       const ha = new SimHa();
       ha.add('switch.steckdose_buero', 'off', { friendly_name: 'Steckdose Büro', device_class: 'outlet' }, { room: 'Büro' });
       ha.add('switch.pumpe', 'off', { friendly_name: 'Pumpe' }, { room: 'Garten' });
+      ha.add('alarm_control_panel.haus', 'disarmed', { friendly_name: 'Alarmzentrale' }, { room: 'Garten' });
+      ha.add('lock.haustuer', 'locked', { friendly_name: 'Haustürschloss' }, { room: 'Garten' });
       await Promise.all([sim.start(), broker.start()]);
       await ha.start(broker);
       const dir = tempDir();
@@ -105,6 +107,30 @@ describe('clicking through', { skip: chrome ? false : 'no Chrome found' }, () =>
       await row('Steckdose Büro').waitFor();
       await row('Lampe').waitFor();
       await look('devices');
+
+      // --- "Select all" never ticks doors, gates, locks and alarm systems ---
+      const guarded = ['Garagentor', 'Alarmzentrale', 'Haustürschloss'];
+      const box = (text: string) => p.locator('.rows li', { hasText: text }).locator('.check').first();
+      const ticked = async (text: string) => (await box(text).getAttribute('aria-checked')) ?? String(await box(text).locator('input').isChecked());
+      const allTicked = async (by: () => Promise<void>, also: string) => {
+        await by();
+        assert.equal(await ticked(also), 'true');
+        for (const g of guarded) if (await box(g).count()) assert.equal(await ticked(g), 'false', g);
+        await click('Prüfen');
+        await p.locator('dialog', { hasText: also }).waitFor();
+        const text = await p.locator('dialog').innerText();
+        assert.ok(text.includes(also), text);
+        for (const g of guarded) assert.ok(!text.includes(g), `${g} in the preview`);
+        await p.keyboard.press('Escape');
+        await click('Verwerfen');
+      };
+      for (const g of guarded) await box(g).waitFor();
+      await allTicked(() => p.locator('.allbar .check').click(), 'Lampe');
+      await allTicked(() => p.locator('.room', { hasText: 'Garagentor' }).locator('.room-head .check').click(), 'Sollwert Boiler');
+      await allTicked(() => p.locator('.room', { hasText: 'Haustürschloss' }).locator('.room-head .check').click(), 'Pumpe');
+      await find('gara');
+      await box('Garagentor').waitFor();
+      await allTicked(() => p.locator('.allbar .check').click(), 'Sollwert Boiler');
 
       // --- Loxone to Home Assistant: tick, check, apply ---
       await find('Lampe');

@@ -1,4 +1,4 @@
-import type { ItemValue, PointType } from '../shared/types.ts';
+import type { ItemValue, OwnInput, PointType } from '../shared/types.ts';
 
 /** On/off travels as 1 and 0, texts as strings; null means "not known right now". */
 export type V = number | string;
@@ -15,15 +15,44 @@ export const round = (v: number, decimals = 3): number => Number(v.toFixed(decim
  * Things that open a house or guard it. They are left out of "select all" and confirmed one by one.
  * Deliberately generous: a harmless device that asks once more is better than an open gate.
  */
+const DRIVE = '(antrieb|motor|öffner|oeffner|steuerung|taster|schalter|kontakt|relais|aktor|impuls)';
 const GUARD = [
-  /t(ü|ue)r(?![km])/i,
-  /(^|[^a-zäöüß])tor(e|en|antrieb|öffner|steuerung)?($|[^a-zäöüß])/i,
+  /t(ü|ue)r(?!kis|kei|m(e[ns]?\b|chen))/i,
+  new RegExp(`(^|[^a-zäöüß])tor(e|en|s)?${DRIVE}?($|[^a-zäöüß])`, 'i'),
   /(garagen|garten|hof|einfahrts?|schiebe|roll|sektional|eingangs|haupt)tor/i,
-  /(^|[^e])schl(o|ö)(ss|ß)/i,
-  /riegel|schranke|alarm|einbruch|scharf/i,
-  /\b(front|back|garage)? ?doors?\b|\bgates?\b|\b(un)?lock(ed|s)?\b|\bgarage\b.*\bopen|\bbarrier\b|\bburglar/i,
+  /garagen?(antrieb|motor|steuerung)/i,
+  /garagen?\b.*(öffn|oeffn|schlie|open|close|\b(auf|zu)\b)|(öffn|oeffn|schlie|open|close).*\bgarage/i,
+  /(^|[^e])schl(o|ö|oe)(ss|ß)/i,
+  /öffner|oeffner|pforte|riegel|schranke|alarm|einbruch|scharf/i,
+  /\b(front|back|garage)? ?doors?\b|\bgates?\b|\b(un)?lock(ed|s)?\b|\bbarrier\b|\bburglar/i,
 ];
-export const looksGuarded = (name: string): boolean => GUARD.some((r) => r.test(name));
+
+/** "Kellertor", "Haustor", "Autotor": a gate. "Motor", "Sektor", "Transistor", "Raffstore": none. */
+function compoundGate(name: string): boolean {
+  // No lookbehind here: this also runs in the browser, and older ones reject the whole script because of it.
+  for (const m of name.matchAll(new RegExp(`([a-zäöüß]+?)tor(e|en|s)?${DRIVE}?(?![a-zäöüß])`, 'gi'))) {
+    const before = m[1]!.toLowerCase(), many = /^en?$/i.test(m[2] ?? '');
+    if (/(auto|haus|fahrts|gangs)$/.test(before)) return true;
+    if (/[aiouc]$|[aeiou]k$|[ie]s$|(^|[^p])p$|^(kon|men|kan)$/.test(before)) continue;
+    // Raffstore, Storen: blinds.
+    if (/s$/.test(before) && (many || /(^|ff)s$/.test(before))) continue;
+    return true;
+  }
+  return false;
+}
+export const looksGuarded = (name: string): boolean => GUARD.some((r) => r.test(name)) || compoundGate(name);
+
+type OwnPoint = Pick<OwnInput, 'name' | 'direction' | 'link'>;
+/** A freely defined point that lets Loxone operate a door, gate, lock or alarm system. */
+export function ownGuarded(o: OwnPoint, targetGuarded: boolean): boolean {
+  if (o.direction === 'toLoxone') return false;
+  return targetGuarded || looksGuarded(o.name) || (o.link.kind === 'mqtt' && looksGuarded(o.link.commandTopic.replace(/[._/-]+/g, ' ')));
+}
+/** Changing a running point needs a confirmation if it guards something now and did not before, or if it operates something else. */
+export function ownNeedsConfirm(before: OwnPoint | undefined, now: OwnPoint, guarded: (o: OwnPoint) => boolean): boolean {
+  const target = ({ link: l }: OwnPoint) => (l.kind === 'entity' ? `${l.itemId} ${l.ch}` : l.commandTopic.trim());
+  return guarded(now) && (!before || !guarded(before) || before.link.kind !== now.link.kind || target(before) !== target(now));
+}
 
 export function pointValue(type: PointType, v: V | null, unit = ''): ItemValue | null {
   if (v === null || type === 'pulse') return null;

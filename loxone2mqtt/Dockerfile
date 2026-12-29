@@ -13,5 +13,5 @@ COPY --from=build /build/dist ./
 EXPOSE 8099 8098
 VOLUME /data
 HEALTHCHECK --interval=60s --timeout=5s --start-period=20s \
-  CMD wget -q -O /dev/null http://127.0.0.1:8099/healthz || exit 1
+  CMD wget -q -O /dev/null "http://127.0.0.1:${UI_PORT:-8099}/healthz" || exit 1
 CMD ["node", "server.js"]

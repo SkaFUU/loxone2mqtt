@@ -138,6 +138,24 @@ describe('directly connected', () => {
     await until('unlocked', () => w.ha.state('lock.haustuer') === 'unlocked');
   });
 
+  test('[L36] a directly connected point cannot be moved to a lock without a confirmation', async () => {
+    const at = (itemId: string, ch: string) => ({ name: 'Direkt', room: '', type: 'digital', unit: '', direction: 'both', link: { kind: 'entity', itemId, ch } });
+    const { id } = await w.do<{ id: string }>('own/save', at(`${HA}switch.buero`, 'on'));
+    const free = '20000001-0000-0041-ffff000000000001';
+    w.sim.controls.push({ ...block(), uuid: free, name: 'Reserve', states: { active: 0 } });
+    w.sim.lastModified += '1';
+    w.sim.dropAll();
+    await until('the new block', () => w.bridge.lox.online && w.bridge.lox.structure!.byUuid.has(free));
+    await w.ready();
+    await direct(id, { on: free });
+    await assert.rejects(w.do('own/save', { id, ...at(LOCK, 'lock') }), /link.confirm/);
+    await w.calm();
+    assert.equal(w.bridge.cfg.own[id.slice(4)]?.link.kind === 'entity' && w.item(id).sensitive, false);
+    await w.do('own/save', { id, ...at(LOCK, 'lock'), confirmed: true });
+    assert.ok(w.item(id).sensitive);
+    await w.do('own/delete', { id });
+  });
+
   test('[L23] an entity with a new id stays connected', async () => {
     w.ha.rename('switch.steckdose_kueche', 'switch.kaffee');
     await until('followed', () => { w.bridge.flush(); return w.bridge.items.get(`${HA}switch.kaffee`)?.selected; });
@@ -331,6 +349,48 @@ describe('with templates', () => {
     await w.do('own/save', { id, name: 'Lampe an', room: '', type: 'digital', unit: '', direction: 'toLoxone', link: { kind: 'entity', itemId: LAMP, ch: 'on' } });
     w.ha.call('light.stehlampe', 'turn_off');
     await until('the imported input keeps working', () => input('Lampe ist an') === 0);
+  });
+
+  test('[L36] editing a running point cannot reach a lock without a confirmation', async () => {
+    const at = (itemId: string, ch: string, x: object = {}) => ({ name: 'Punkt', room: '', type: 'digital', unit: '', direction: 'both', link: { kind: 'entity', itemId, ch }, ...x });
+    const { id } = await w.do<{ id: string }>('own/save', at(LAMP, 'on'));
+    await w.add(id);
+    const before = structuredClone([w.bridge.cfg.own, w.bridge.cfg.links]);
+    await assert.rejects(w.do('own/save', { id, ...at(LOCK, 'lock') }), /link.confirm/);
+    await assert.rejects(w.do('own/save', { id, ...at(LAMP, 'on', { name: 'Garagentor' }) }), /link.confirm/);
+    assert.deepEqual([w.bridge.cfg.own, w.bridge.cfg.links], before, 'nothing was saved');
+    // Home Assistant is away and the entity is not known: in doubt it is a lock.
+    const known = w.bridge.haDevices.get('lock.haustuer')!;
+    w.bridge.haDevices.delete('lock.haustuer');
+    await assert.rejects(w.do('own/save', { id, ...at(LOCK, 'lock') }), /item.gone/);
+    assert.ok(w.bridge.ownGuarded(at(LOCK, 'lock') as Parameters<typeof w.bridge.ownGuarded>[0]), 'activating it needs a confirmation');
+    w.bridge.haDevices.set('lock.haustuer', known);
+    assert.deepEqual([w.bridge.cfg.own, w.bridge.cfg.links], before);
+    // Only reading the lock is harmless, operating it is not.
+    await w.do('own/save', { id, ...at(LOCK, 'lock', { direction: 'toLoxone' }) });
+    await assert.rejects(w.do('own/save', { id, ...at(LOCK, 'lock') }), /link.confirm/);
+    await w.do('own/save', { id, ...at(LOCK, 'lock'), confirmed: true });
+    assert.ok(w.item(id).sensitive && w.item(id).selected);
+    // Confirmed once: another room or name is no new decision.
+    await w.do('own/save', { id, ...at(LOCK, 'lock', { room: 'Flur', name: 'Haustür' }) });
+    await w.do('own/delete', { id });
+  });
+
+  test('[L36] an own MQTT point with the name of a gate needs a confirmation', async () => {
+    const own = (name: string, commandTopic = 'x/set', direction = 'both') => ({ name, room: '', type: 'digital', unit: '', direction, link: { kind: 'mqtt', stateTopic: 'x/state', commandTopic, path: '' } });
+    for (const o of [own('Garagentor'), own('Punkt', 'haus/garage_tor/set')]) {
+      const { id } = await w.do<{ id: string }>('own/save', o);
+      assert.ok(w.item(id).sensitive);
+      await assert.rejects(w.add(id), /link.confirm/);
+      await assert.rejects(w.do('link/save', { id, way: 'xml', points: [{ ch: 'on', active: true }] }), /link.confirm/);
+      await w.do('select/apply', { add: [id], remove: [], confirmed: [id] });
+      assert.ok(w.item(id).selected);
+      await assert.rejects(w.do('own/save', { id, ...o, link: { ...o.link, commandTopic: 'haus/tor2/set' } }), /link.confirm/);
+      await w.do('own/delete', { id });
+    }
+    const { id } = await w.do<{ id: string }>('own/save', own('Garagentor', '', 'toLoxone'));
+    assert.ok(!w.item(id).sensitive, 'only displayed');
+    await w.do('own/delete', { id });
   });
 
   test('changing the way takes the commands over completely', async () => {

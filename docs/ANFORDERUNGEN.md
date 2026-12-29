@@ -37,6 +37,7 @@ Ergänzend gelten [DECISIONS.md](../DECISIONS.md) (Entscheidungen) und [LESSONS.
 - **A5.1** Passwörter, Tokens und Schlüssel stehen weder im Protokoll noch im Repository, und die Oberfläche bekommt sie nicht ausgeliefert. Ausnahme ist der Vorlagen-Schlüssel in der Ausgangsvorlage und in der Sicherung (Entscheidung 23).
 - **A5.2** Der Befehlsport nimmt nur Befehle mit gültigem Schlüssel und nur für freigegebene Geräte an. (Annahme)
 - **A5.3** In der App-Variante ist die Oberfläche nur über Ingress erreichbar. Bei Docker schützt sie `UI_PASSWORD`, ohne Passwort erscheint ein Hinweis. (Annahme)
+- **A5.4** Gespeicherte Passwörter und Tokens gehen nur an die Adresse, für die sie eingegeben wurden. Bei anderer Adresse, anderem Port oder anderem Protokoll verlangt die App sie neu: beim Verbindungstest, beim Speichern und nach dem Einspielen einer Sicherung. (Annahme, aus O11)
 
 ## 6 Oberfläche
 

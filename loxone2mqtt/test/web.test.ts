@@ -154,11 +154,57 @@ describe('interface of the web UI', () => {
     const mq = { mode: 'manual', host: '127.0.0.1', port: w.broker.port, user: w.broker.user };
     assert.equal(await t('mqtt/test', mq), 'true test.mqttOk');
     assert.equal(await t('mqtt/test', { ...mq, password: 'x' }), 'false mqtt.badLogin');
-    assert.equal(await t('mqtt/test', { ...mq, port: 1 }), 'false mqtt.unreachable');
+    assert.equal(await t('mqtt/test', { ...mq, port: 1, password: 'x' }), 'false mqtt.unreachable');
     assert.equal(await t('ha/test', { mode: 'manual', url: `http://127.0.0.1:${w.ha.port}` }), 'true test.haOk');
     assert.equal(await t('ha/test', { mode: 'manual', url: `127.0.0.1:${w.ha.port}`, token: 'x' }), 'false ha.badToken');
-    assert.equal(await t('ha/test', { mode: 'manual', url: 'http://127.0.0.1:1' }), 'false ha.unreachable');
+    assert.equal(await t('ha/test', { mode: 'manual', url: 'http://127.0.0.1:1', token: 'x' }), 'false ha.unreachable');
     assert.equal(await t('loxone/test', { password: 'x' }), 'false lox.badLogin');
+  });
+
+  test('saved passwords and tokens only go to the address they were entered for', async () => {
+    const h = await web();
+    let asked = 0;
+    const srv = net.createServer((s) => { asked++; s.on('error', () => {}); s.destroy(); });
+    await new Promise<void>((r) => srv.listen(0, '127.0.0.1', () => r()));
+    const port = (srv.address() as net.AddressInfo).port;
+    const cfg = structuredClone(w.bridge.cfg), secrets = structuredClone(w.bridge.stores.secrets.data);
+    const other = { loxone: { address: `127.0.0.1:${port}` }, mqtt: { mode: 'manual', host: '127.0.0.1', port, user: w.broker.user }, ha: { mode: 'manual', url: `http://127.0.0.1:${port}` } };
+    try {
+      for (const [k, v] of Object.entries(other)) {
+        const field = k === 'ha' ? 'token' : 'password';
+        for (const s of [{}, { [field]: null }]) {
+          assert.equal((await post<TestResult>(h, `${k}/test`, { ...v, ...s })).data.msg.code, 'set.reenter', k);
+          // All or nothing: the language is not saved either.
+          assert.equal((await post(h, 'settings/save', { lang: 'en', [k]: { ...v, ...s } })).error?.code, 'set.reenter', k);
+        }
+      }
+      // Another protocol is another way: it could be readable for everybody.
+      assert.equal((await post<TestResult>(h, 'mqtt/test', { ...other.mqtt, port: w.broker.port, tls: true })).data.msg.code, 'set.reenter');
+      assert.equal((await post<TestResult>(h, 'loxone/test', { address: `https://127.0.0.1:${w.sim.port}` })).data.msg.code, 'set.reenter');
+      assert.equal(asked, 0);
+      assert.deepEqual(w.bridge.cfg, cfg);
+      assert.deepEqual(w.bridge.stores.secrets.data, secrets);
+      // The same address in another spelling is no change.
+      assert.ok((await post<TestResult>(h, 'loxone/test', { address: ` http://127.0.0.1:${w.sim.port}/` })).data.ok);
+      // Emptying the address first is no way round.
+      assert.ok((await post(h, 'settings/save', { loxone: { address: '' } })).ok);
+      assert.equal((await post(h, 'settings/save', { loxone: other.loxone })).error?.code, 'set.reenter');
+      assert.ok((await post(h, 'settings/save', { loxone: { address: cfg.loxone.address, password: w.sim.password } })).ok);
+      // A backup that names other addresses does not get the passwords either.
+      const backup = (await post<{ config: object }>(h, 'backup/get')).data;
+      assert.ok((await post(h, 'backup/restore', { text: JSON.stringify({ ...backup, config: { ...backup.config, ...other } }) })).ok);
+      const s = w.bridge.stores.secrets.data;
+      assert.deepEqual([s.loxonePassword, s.mqttPassword, s.haToken], ['', '', '']);
+    } finally {
+      srv.close();
+      await post(h, 'settings/save', { loxone: { ...cfg.loxone, password: secrets.loxonePassword }, mqtt: { ...cfg.mqtt, password: secrets.mqttPassword }, ha: { ...cfg.ha, token: secrets.haToken } });
+      await w.ready();
+    }
+  });
+
+  test('the health check asks the port of the user interface', () => {
+    const f = fs.readFileSync(path.resolve(import.meta.dirname, '../Dockerfile'), 'utf8');
+    assert.match(f, /127\.0\.0\.1:\$\{UI_PORT:-8099\}\/healthz/);
   });
 
   test('a backup restores selection, links and keys, and contains no passwords', async () => {
@@ -280,7 +326,7 @@ describe('storage and time limits', () => {
     try {
       const start = Date.now();
       const all = await Promise.all([
-        w.do<TestResult>('loxone/test', { address: `127.0.0.1:${port}` }), w.do<TestResult>('mqtt/test', { mode: 'manual', host: '127.0.0.1', port }), w.do<TestResult>('ha/test', { mode: 'manual', url: `http://127.0.0.1:${port}` }),
+        w.do<TestResult>('loxone/test', { address: `127.0.0.1:${port}`, password: 'x' }), w.do<TestResult>('mqtt/test', { mode: 'manual', host: '127.0.0.1', port, password: 'x' }), w.do<TestResult>('ha/test', { mode: 'manual', url: `http://127.0.0.1:${port}`, token: 'x' }),
       ]);
       assert.ok(Date.now() - start < 3000);
       for (const r of all) assert.equal(r.ok, false);

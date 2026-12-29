@@ -115,6 +115,28 @@ describe('devices in Home Assistant', () => {
     assert.equal(w.item(LOX + U.secured).problem?.code, 'item.secured');
   });
 
+  test('a protected push button cannot be selected, because nothing of it would arrive', async () => {
+    const protect = async (secured: boolean) => {
+      w.sim.find('Gong').secured = secured;
+      w.sim.lastModified += '1';
+      w.sim.dropAll();
+      await until('read again', () => w.bridge.lox.online && Boolean(w.bridge.lox.structure!.byUuid.get(U.bell)?.secured) === secured);
+      await w.ready();
+    };
+    await w.add(LOX + U.bell);
+    await protect(true);
+    assert.equal(w.item(LOX + U.bell).problem?.code, 'item.nothingToShow');
+    assert.equal(w.item(LOX + U.bell).status, 'problem', 'selected earlier: says so and can be deselected');
+    await w.drop(LOX + U.bell);
+    assert.equal(w.item(LOX + U.bell).status, 'unsupported');
+    await w.add(LOX + U.bell);
+    assert.equal(w.item(LOX + U.bell).selected, false);
+    await protect(false);
+    await w.add(LOX + U.bell);
+    assert.ok(w.item(LOX + U.bell).selected);
+    await until('the button is back', () => w.entity(U.bell));
+  });
+
   test('[L32] an unknown block is displayed but cannot be selected', async () => {
     const i = w.item(LOX + U.strange);
     assert.equal(i.status, 'unsupported');
@@ -192,6 +214,27 @@ describe('devices in Home Assistant', () => {
     await until('moved back', () => w.broker.configs().length === n && w.broker.configs().every((t) => t.startsWith('homeassistant/')));
   });
 
+  test('[L35] a new base topic does not leave anything behind', async () => {
+    const under = (base: string) => [...w.broker.retained].filter(([t, v]) => t.startsWith(`${base}/`) && v !== '').map(([t]) => t);
+    const n = under('loxone2mqtt').length;
+    await w.do('settings/save', { mqtt: { baseTopic: 'other' } });
+    await until('moved', () => under('other').length === n && under('loxone2mqtt').length === 0);
+    await w.calm();
+    assert.deepEqual(under('loxone2mqtt'), []);
+    assert.equal(w.broker.retained.get('other/bridge/status'), 'online');
+    // Changed while the broker and the Miniserver are away and the program restarts.
+    await w.broker.stop();
+    await w.sim.stop();
+    await w.do('settings/save', { mqtt: { baseTopic: 'loxone2mqtt' } });
+    await w.bridge.close();
+    await w.broker.start();
+    await w.boot(false);
+    await until('the old status is gone', () => w.bridge.mqtt.online && !under('other').includes('other/bridge/status'));
+    await w.sim.start();
+    await until('moved back', () => under('loxone2mqtt').length === n && under('other').length === 0);
+    await w.ready();
+  });
+
   test('[L08] a refused subscription is shown and tried again', async () => {
     w.broker.refuse.add('loxone2mqtt/d/+/+/set');
     w.bridge.mqtt.retry();
@@ -230,9 +273,16 @@ describe('devices in Home Assistant', () => {
     await w.do('seen');
     assert.ok(!w.bridge.meta().todos.some((t) => t.kind === 'new-devices'));
     await w.do('settings/save', { autoAdopt: true });
-    w.sim.controls.push(block(2));
+    const gate = { ...block(3), name: 'Kellertor' }, realGate = { ...w.sim.find('Garagentor'), uuid: '20000001-0000-0040-ffff000000000004', name: 'Neu 4' };
+    w.sim.controls.push(block(2), gate, realGate);
     reload();
     await until('adopted', () => w.entity(block(2).uuid));
     assert.equal(w.entity(block(1).uuid), undefined);
+    await w.calm();
+    // [L36] Gates are never adopted along with others.
+    for (const g of [gate, realGate]) {
+      assert.ok(w.item(LOX + g.uuid).sensitive);
+      assert.ok(!w.item(LOX + g.uuid).selected && !w.entity(g.uuid));
+    }
   });
 });

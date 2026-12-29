@@ -45,6 +45,8 @@ export class Publisher {
     return !!d && this.o.mqtt.online && this.configs(d).every(([t]) => this.sent.has(t));
   }
 
+  /** Written by the connection itself; it is only remembered here, so that it is removed when the base topic changes. */
+  private bridgeTopic(): string { return `${this.o.topics().base}/bridge/status`; }
   private statusTopic(): string { return `${this.o.topics().base}/miniserver/status`; }
 
   setMiniserver(online: boolean): void {
@@ -79,7 +81,7 @@ export class Publisher {
     this.dropped.clear();
     this.devices = new Map(devices.map((d) => [d.uuid, d]));
     this.bySlug = new Map(devices.map((d) => [slug(d.uuid), d]));
-    const wanted = new Map<string, string>([[this.statusTopic(), this.miniserver ? 'online' : 'offline']]);
+    const wanted = new Map<string, string>([[this.bridgeTopic(), ''], [this.statusTopic(), this.miniserver ? 'online' : 'offline']]);
     // States first: when Home Assistant creates the entity, its value is already there.
     for (const d of devices) for (const [t, v] of this.states(d)) wanted.set(t, v ?? this.sent.get(t) ?? '');
     for (const d of devices) for (const [t, v] of this.configs(d)) wanted.set(t, v);
@@ -131,7 +133,11 @@ export class Publisher {
     this.dirty.clear();
     if (!this.o.mqtt.online) return;
     const store = this.o.store;
-    const gone = store.data.topics.filter((t) => !this.wanted.has(t) && (this.ready || this.dropped.has(t)));
+    // Known without the list of devices, so an old one goes even while the Miniserver is not reachable.
+    const bridge = this.bridgeTopic(), isBridge = (t: string) => t.endsWith('/bridge/status');
+    for (const t of [...this.wanted.keys()]) if (isBridge(t) && t !== bridge) this.wanted.delete(t);
+    this.wanted.set(bridge, '');
+    const gone = store.data.topics.filter((t) => !this.wanted.has(t) && (this.ready || this.dropped.has(t) || isBridge(t)));
     const fresh = [...this.wanted.keys()].filter((t) => !store.data.topics.includes(t));
     if (fresh.length) {
       // Written down before it is published: even after a crash we know what to clean up.

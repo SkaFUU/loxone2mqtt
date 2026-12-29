@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Own inputs and outputs ask for a confirmation when an edit lets them operate a door, gate, lock or alarm system, and when their name says so
+- More names of doors and gates are recognised, such as "Garagenöffner" or "Kellertor"
+- Stored passwords and tokens are no longer sent to a changed address, they have to be entered again
+- Protected push buttons can no longer be selected, because nothing of them arrived in Home Assistant
+- A changed base topic leaves no old status on the broker
+- The health check of the container follows `UI_PORT`
+
 ## 0.1.0
 
 First version. Tested against a simulated Miniserver only, not yet on a real one or in Loxone Config.
