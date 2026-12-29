@@ -39,14 +39,15 @@ export class DirectPoint {
   lastHa: V | null = null;
   lastLox: V | null = null;
   private pendLox: { v: V; timer: NodeJS.Timeout } | null = null;
-  private pendHa: { v: V; was: V | null; timer: NodeJS.Timeout | null } | null = null;
+  /** `until`: when the wait ends, known once the command is delivered. `due`: when all answers must have come, known once the device has reached the value. */
+  private pendHa: { v: V; was: V | null; timer: NodeJS.Timeout | null; until: number | null; due: number | null } | null = null;
   private tries = 0;
   /** The block did not take the value after several tries; wait for a new one. */
   private settled = false;
   private writing = false;
   private next: V | null = null;
   /** Commands the device has not answered yet, oldest first. */
-  private sent: V[] = [];
+  private sent: { v: V; at: number }[] = [];
   private closed = false;
   private readonly o: DirectEnds;
 
@@ -74,9 +75,15 @@ export class DirectPoint {
     if (this.pendHa) {
       // The device answers in the order of the commands, so this belongs to the oldest one that fits. Only the
       // answer to the newest one counts; what an older one brought about is already outdated.
-      const i = changed || this.sent.length === 1 ? this.sent.findIndex((x) => near(v, x, this.o.tol)) : -1;
-      if (i >= 0) this.sent.splice(0, i + 1);
-      if (i >= 0 && !this.sent.length && this.next === null) { this.clearHa(); this.setProblem(null); }
+      const i = changed || this.sent.length === 1 ? this.sent.findIndex((x) => near(v, x.v, this.o.tol)) : -1;
+      if (i < 0) return;
+      const newest = this.sent.at(-1)!.at, took = Date.now() - this.sent[i]!.at;
+      this.sent.splice(0, i + 1);
+      if (this.next !== null) return;
+      if (!this.sent.length) { this.clearHa(); this.setProblem(null); return; }
+      // Some devices only report where they ended up. If the other answers do not come in about the time this one took,
+      // there are none, and the next report is a change at the device.
+      if (this.pendHa.due === null && near(v, this.pendHa.v, this.o.tol)) { this.pendHa.due = newest + 2 * took + 500; this.arm(); }
       return;
     }
     if (!changed) return;
@@ -135,7 +142,7 @@ export class DirectPoint {
     if (!this.o.writeHa) return;
     this.clearHa();
     this.lastToHa = Date.now();
-    if (this.o.readable) this.pendHa = { v, was: this.lastHa, timer: null };
+    if (this.o.readable) this.pendHa = { v, was: this.lastHa, timer: null, until: null, due: null };
     this.next = v;
     if (!this.writing) void this.deliver();
   }
@@ -147,21 +154,29 @@ export class DirectPoint {
       while (this.next !== null && !this.closed) {
         const v = this.next;
         this.next = null;
-        if (this.pendHa) this.sent = [...this.sent.slice(-50), v];
+        const cmd = { v, at: Date.now() };
+        if (this.pendHa) this.sent = [...this.sent.slice(-50), cmd];
         try {
           await this.o.writeHa!(v);
           const p = this.pendHa;
-          if (p && this.next === null) p.timer = setTimeout(() => this.haTimeout(), this.o.timing?.ha ?? 5000);
+          if (p && this.next === null) { p.until = Date.now() + (this.o.timing?.ha ?? 5000); this.arm(); }
           else if (!p) this.setProblem(null);
         } catch (e) {
           log.warn(`${this.o.name}: ${errText(e)}`);
-          if (this.next !== null) { this.sent.splice(this.sent.lastIndexOf(v), 1); continue; }
+          if (this.next !== null) { this.sent = this.sent.filter((x) => x !== cmd); continue; }
           this.sent = [];
           this.clearHa();
           this.refused(e);
         }
       }
     } finally { this.writing = false; }
+  }
+
+  private arm(): void {
+    const p = this.pendHa;
+    if (!p || p.until === null) return;
+    if (p.timer) clearTimeout(p.timer);
+    p.timer = setTimeout(() => this.haTimeout(), Math.max(0, Math.min(p.until, p.due ?? Infinity) - Date.now()));
   }
 
   private haTimeout(): void {
@@ -171,8 +186,8 @@ export class DirectPoint {
     if (!p) return;
     // It was there already, so there was nothing new to report.
     if (near(this.lastHa, p.v, this.o.tol)) { this.setProblem(null); this.push(); return; }
-    // A blind on its way has moved but not arrived yet: follow it, that is no error.
-    if (!same(this.lastHa, p.was)) { this.settled = false; this.tries = 0; this.push(); }
+    // A blind on its way has moved but not arrived yet, or somebody switched the device after it had followed: no error.
+    if (p.due !== null || !same(this.lastHa, p.was)) { this.settled = false; this.tries = 0; this.push(); }
     else this.refused();
   }
 

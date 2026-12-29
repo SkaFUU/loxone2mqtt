@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- After switching several times in quick succession, a change at the device reaches Loxone soon and without a wrong "not accepted" message
+- Attributes such as "0x00158d0001" are offered as text instead of a number that never arrives
+- Attributes such as `session_energy` of a wallbox can be selected again, and more names of secret ones are left out
+- More dates and times such as "2026W3", "29 décembre" or "10 a.m." are no longer read as a number
+
 ## 0.2.0
 
 Still tested against a simulated Miniserver only, not yet on a real one or in Loxone Config.

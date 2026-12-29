@@ -18,13 +18,16 @@ function pick(payload: string, path: string): string | null {
 
 /** A number with a unit, such as "21.5 °C" or "3 m3". Dates, addresses and "21,5" are none: half of them would be a wrong value. */
 const WITH_UNIT = /^([-+]?\d+(?:\.\d+)?)\s*([^\d\s.,:;+\-/][^\d\s]*[1-4]?)$/;
-/** A day, a time of day or a quarter behind the number is no unit. */
-const NO_UNIT = /^(?:am|pm|uhr|st|nd|rd|th|q[1-4]|(?:jan|feb|mär|maer|mar|apr|mai|may|jun|jul|aug|sep|okt|oct|nov|dez|dec)\p{L}*\.?)$/iu;
+const MONTHS = 'jan feb mär mar apr mai may jun jul aug sep sept okt oct nov dez dec januar jänner jaenner februar feber märz maerz april juni juli august september oktober november dezember '
+  + 'january february march june july october december janv janvier févr fevr février fevrier mars avr avril juin juil juillet août aout octobre novembre déc décembre decembre '
+  + 'gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre dicembre enero febrero abril mayo junio julio septiembre octubre noviembre diciembre';
+/** A month, a time of day, or the quarter, half or week of a year behind the number is no unit. */
+const NO_UNIT = new RegExp(`^(?:[ap]\\.?m\\.?|uhr|st|nd|rd|th|(?:[^m]|kw)\\d|(?:${MONTHS.replaceAll(' ', '|')})\\.?)$`, 'iu');
 const DECIMAL = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i;
 function numberIn(s: string): number | null {
   if (DECIMAL.test(s)) return num(s);
   const m = WITH_UNIT.exec(s);
-  return m && !NO_UNIT.test(m[2]!) ? num(m[1]) : null;
+  return m && !NO_UNIT.test(m[2]!.normalize()) ? num(m[1]) : null;
 }
 export const pairOf = (s: string): [string, string] | undefined => PAIRS.find((x) => x.includes(s));
 

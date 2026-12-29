@@ -108,8 +108,8 @@ describe('every kind of device', () => {
   });
 
   test('text is only a number with a unit behind it, never a part of something else', () => {
-    for (const [s, n] of [['21.5', 21.5], ['-3', -3], ['21.5 °C', 21.5], ['87%', 87], ['12 kWh', 12], ['3 m3', 3], ['5 m/s', 5], ['5 min', 5], ['3 m³', 3], ['1e3', 1000]] as const) assert.equal(readAs('analog', s), n, s);
-    for (const s of ['21,5 °C', '21,5', '2026-12-29T10:00:00', '2026-12-29', '192.168.1.5', '10:30', '1/2', 'eco', '12 Dec 2026', '', '29 Dezember', '12 Dec', '10 am', '2026Q2', '0x10', '29. Dezember', '1.234,5']) assert.equal(readAs('analog', s), null, s);
+    for (const [s, n] of [['21.5', 21.5], ['-3', -3], ['21.5 °C', 21.5], ['87%', 87], ['12 kWh', 12], ['3 m3', 3], ['5 m/s', 5], ['5 min', 5], ['3 m³', 3], ['3 m2', 3], ['3 W/m2', 3], ['45 Dezibel', 45], ['4 kW', 4], ['1e3', 1000]] as const) assert.equal(readAs('analog', s), n, s);
+    for (const s of ['21,5 °C', '21,5', '2026-12-29T10:00:00', '2026-12-29', '192.168.1.5', '10:30', '1/2', 'eco', '12 Dec 2026', '', '29 Dezember', '12 Dec', '10 am', '2026Q2', '0x10', '29. Dezember', '1.234,5', '2026H1', '2026W3', '2026KW3', '29 décembre', '29 de\u0301cembre', '3 März', '1 août', '10 a.m.', '10 p.m.', '10 PM']) assert.equal(readAs('analog', s), null, s);
   });
 
   test('number stays within its limits', async () => {

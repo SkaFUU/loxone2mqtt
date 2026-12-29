@@ -388,16 +388,21 @@ describe('with templates', () => {
     const at = (attr: string, x: object = {}) => ({ name: 'Extra', room: '', type: 'analog', unit: '', direction: 'both', link: { kind: 'entity', itemId: `${HA}sensor.akku`, ch: 'value', attr }, ...x });
     const save = async (x: object) => (await w.do<{ id: string }>('own/save', x)).id;
     before(async () => {
-      w.ha.add('sensor.akku', '21.5', { friendly_name: 'Fühler', unit_of_measurement: '°C', battery_level: 87, charging: true, mode: 'eco', spin_speed: 1200, weather_code: 3, serial: null, list: [1], nested: { a: 1 }, wind_speed: 3, wind_speed_unit: 'm/s', access_token: 'geheim', accessToken: 'x', wifiPassword: 'x', Token: 'x', Password: 'x', api_key: 'x', apiKey: 'x', passwort: 'x', passwd: 'x', pwd: 'x', pin: 1234, PIN: 1, 'user pin': 1, alarm_pin_code: 1, WIFIPin: 1, wifi_pw: 1, pw: 1, passkey: 1, wifikey: 1, session_id: 1, sessionId: 1, oauth: 1, zugangscode: 1, 'türcode': 1, stream: 'http://x/y?authSig=1' });
+      w.ha.add('sensor.akku', '21.5', { friendly_name: 'Fühler', unit_of_measurement: '°C', battery_level: 87, charging: true, mode: 'eco', spin_speed: 1200, weather_code: 3, session_energy: 4.2, charging_session_energy: 1, sessionDuration: 5, barcode: 'x1', ieee: '0x00158d0001', api_keys: 'x', keys: 'x', codes: 'x', pins: 'x', authentication: 'x', webhook_id: 'x', session: 'x', session_key: 'x', session_time_token: 'x', serial: null, list: [1], nested: { a: 1 }, wind_speed: 3, wind_speed_unit: 'm/s', access_token: 'geheim', accessToken: 'x', wifiPassword: 'x', Token: 'x', Password: 'x', api_key: 'x', apiKey: 'x', passwort: 'x', passwd: 'x', pwd: 'x', pin: 1234, PIN: 1, 'user pin': 1, alarm_pin_code: 1, WIFIPin: 1, wifi_pw: 1, pw: 1, passkey: 1, wifikey: 1, session_id: 1, sessionId: 1, oauth: 1, zugangscode: 1, 'türcode': 1, stream: 'http://x/y?authSig=1' });
       await until('known', () => { w.bridge.flush(); return w.bridge.items.has(`${HA}sensor.akku`) && w.bridge.ha.entities.has('sensor.akku'); });
     });
 
     test('offers single values with type and unit, no lists and no secrets', async () => {
       const d = await w.do<ItemDetails>('item/details', { id: `${HA}sensor.akku` });
       assert.deepEqual(d.attributes, [
+        { name: 'barcode', type: 'text', unit: '', value: { text: 'x1' } },
         { name: 'battery_level', type: 'analog', unit: '%', value: { num: 87, unit: '%' } },
         { name: 'charging', type: 'digital', unit: '', value: { on: true } },
+        { name: 'charging_session_energy', type: 'analog', unit: '', value: { num: 1 } },
+        { name: 'ieee', type: 'text', unit: '', value: { text: '0x00158d0001' } },
         { name: 'mode', type: 'text', unit: '', value: { text: 'eco' } },
+        { name: 'sessionDuration', type: 'analog', unit: '', value: { num: 5 } },
+        { name: 'session_energy', type: 'analog', unit: '', value: { num: 4.2 } },
         { name: 'spin_speed', type: 'analog', unit: '', value: { num: 1200 } },
         { name: 'weather_code', type: 'analog', unit: '', value: { num: 3 } },
         { name: 'wind_speed', type: 'analog', unit: 'm/s', value: { num: 3, unit: 'm/s' } },

@@ -6,10 +6,10 @@ import type { V } from '../src/mapping/common.ts';
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 
 /** A point that is on at both sides; commands to the device stay open until `done` is called. */
-function point() {
+function point(ha = 30) {
   const toHa: V[] = [], toLox: V[] = [], open: (() => void)[] = [];
   const d = new DirectPoint({
-    name: 'x', type: 'digital', tol: 0, readable: true, fit: (v) => v, changed: () => {}, timing: { lox: 1000, ha: 30 },
+    name: 'x', type: 'digital', tol: 0, readable: true, fit: (v) => v, changed: () => {}, timing: { lox: 1000, ha },
     writeHa: (v) => { toHa.push(v); return new Promise((r) => open.push(r)); },
     writeLox: (v) => { toLox.push(v); return Promise.resolve(); },
   });
@@ -72,6 +72,22 @@ test('[L29] many timings: the last wish always wins and Loxone never jumps', asy
     return lox === wish && ha === wish && !back && !d.problem ? '' : `${seed}: wish ${wish}, Loxone ${lox}, device ${ha}, written back ${back}, ${d.problem?.code}`;
   };
   assert.deepEqual((await Promise.all(Array.from({ length: 400 }, (_, i) => run(i * 7919 + 1)))).filter(Boolean), []);
+});
+
+test('[L29] a device that only reports where it ended up is followed again soon, without an error', async () => {
+  for (const wait of [650, 0]) {
+    const { d, toHa, toLox, done } = point(5000);
+    for (const v of [0, 1, 0]) { d.onLox(v, false); await done(); }
+    assert.deepEqual(toHa, [0, 1, 0]);
+    d.onHa(0);
+    await tick(wait);
+    // Somebody switches at the device: at once, or while more answers are still possible.
+    d.onHa(1);
+    if (wait) assert.deepEqual(toLox, [1], 'at once');
+    await tick(wait ? 0 : 700);
+    assert.deepEqual([toLox, d.problem], [[1], null], `after ${wait} ms`);
+    d.close();
+  }
 });
 
 test('a device that was in the wanted state all the time is no fault', async () => {
