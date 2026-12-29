@@ -16,14 +16,15 @@ function pick(payload: string, path: string): string | null {
   } catch { return null; }
 }
 
-const FIRST_NUMBER = /^[-+]?\d+(?:\.\d+)?/;
+/** A number with a unit, such as "21.5 °C" or "3 m3". Dates, addresses and "21,5" are none: half of them would be a wrong value. */
+const WITH_UNIT = /^([-+]?\d+(?:\.\d+)?)\s*[^\d\s.,:;+\-/][^\d\s]*[23]?$/;
 export const pairOf = (s: string): [string, string] | undefined => PAIRS.find((x) => x.includes(s));
 
 /** A value that arrived as text, as the type somebody chose for it; null = does not fit. */
 export function readAs(type: OwnInput['type'], s: string): V | null {
   if (type === 'text') return s;
   // "21.5 °C" is a number for a person, so it is one here.
-  if (type === 'analog') { const n = num(s) ?? num(FIRST_NUMBER.exec(s)?.[0]); return n === null ? null : round(n); }
+  if (type === 'analog') { const n = num(s) ?? num(WITH_UNIT.exec(s)?.[1]); return n === null ? null : round(n); }
   const p = pairOf(s);
   if (p) return p[0] === s ? 1 : 0;
   const n = num(s);
@@ -33,12 +34,15 @@ export function readAs(type: OwnInput['type'], s: string): V | null {
 /** One freely defined value; remembers how on and off are written, to answer in the same way. */
 export class OwnTopic {
   value: V | null = null;
+  /** The last message, to read it again after the point was edited. */
+  raw: string | null = null;
   private words: [string, string] = ['ON', 'OFF'];
   readonly o: OwnInput;
   constructor(o: OwnInput) { this.o = o; }
 
   receive(payload: string): boolean {
     if (this.o.link.kind !== 'mqtt') return false;
+    this.raw = payload;
     const s = pick(payload, this.o.link.path)?.trim();
     if (s === undefined) return false;
     const v = readAs(this.o.type, s);

@@ -377,7 +377,7 @@ export class Actions {
     if (known && !known.off && x.confirmed !== true && ownNeedsConfirm(b.cfg.own[id.slice(OWN.length)], o, (p) => b.ownGuarded(p))) fail('link.confirm');
     const drivesGate = known?.way === 'direct' && Object.values(known.points).some((p) => p.active && p.uuid && b.blockGuarded(p.uuid));
     if (known && !known.off && drivesGate && x.confirmed !== true && ownDrivesOther(b.cfg.own[id.slice(OWN.length)], o)) fail('link.confirm');
-    const before = b.cfg.own[id.slice(OWN.length)], typeBefore = b.ends(id)[0]?.type;
+    const before = b.cfg.own[id.slice(OWN.length)], typeBefore = b.ends(id)[0]?.type ?? before?.type;
     delete o.id;
     b.cfg.own[id.slice(OWN.length)] = o;
     b.readOwn();
@@ -399,7 +399,7 @@ export class Actions {
         b.cfg.links[id] = { ...now, way: link.way, ...(link.off ? { off: true as const } : {}) };
       }
     }
-    b.selectionChanged();
+    if (link && (JSON.stringify(before?.link) !== JSON.stringify(o.link) || before?.direction !== o.direction)) b.sourceChanged(id); else b.selectionChanged();
     b.flush();
     return { id };
   }

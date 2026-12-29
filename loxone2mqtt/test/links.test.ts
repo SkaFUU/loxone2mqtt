@@ -388,7 +388,7 @@ describe('with templates', () => {
     const at = (attr: string, x: object = {}) => ({ name: 'Extra', room: '', type: 'analog', unit: '', direction: 'both', link: { kind: 'entity', itemId: `${HA}sensor.akku`, ch: 'value', attr }, ...x });
     const save = async (x: object) => (await w.do<{ id: string }>('own/save', x)).id;
     before(async () => {
-      w.ha.add('sensor.akku', '21.5', { friendly_name: 'Fühler', unit_of_measurement: '°C', battery_level: 87, charging: true, mode: 'eco', serial: null, list: [1], nested: { a: 1 }, wind_speed: 3, wind_speed_unit: 'm/s', access_token: 'geheim' });
+      w.ha.add('sensor.akku', '21.5', { friendly_name: 'Fühler', unit_of_measurement: '°C', battery_level: 87, charging: true, mode: 'eco', serial: null, list: [1], nested: { a: 1 }, wind_speed: 3, wind_speed_unit: 'm/s', access_token: 'geheim', accessToken: 'x', wifiPassword: 'x', Token: 'x', Password: 'x', api_key: 'x', apiKey: 'x', passwort: 'x', passwd: 'x', pwd: 'x', pin: 1234, PIN: 1, 'user pin': 1, alarm_pin_code: 1, WIFIPin: 1, stream: 'http://x/y?authSig=1' });
       await until('known', () => { w.bridge.flush(); return w.bridge.items.has(`${HA}sensor.akku`) && w.bridge.ha.entities.has('sensor.akku'); });
     });
 
@@ -429,6 +429,41 @@ describe('with templates', () => {
       await until('still connected after renaming', () => input('Fühler Akku') === 79);
       w.ha.rename('sensor.akku_neu', 'sensor.akku');
       await until('old name', () => w.bridge.haDevices.has('sensor.akku') && JSON.stringify(w.bridge.cfg.own).includes('sensor.akku"'));
+      await w.do('own/delete', { id });
+    });
+
+    test('another source brings its value at once, over a template and directly', async () => {
+      const state = { link: { kind: 'entity', itemId: `${HA}sensor.akku`, ch: 'value' }, direction: 'toLoxone', name: 'Quelle' };
+      const id = await save(at('', state));
+      await w.add(id);
+      await w.export('one', id);
+      await until('state', () => input('Quelle') === 21.5);
+      await save({ id, ...at('wind_speed', { name: 'Quelle' }) });
+      await until('attribute', () => input('Quelle') === 3);
+      await save({ id, ...at('', state) });
+      await until('state again', () => input('Quelle') === 21.5);
+      await w.do('own/delete', { id });
+
+      const lamp = w.sim.find('VI Steckdose Büro').states!;
+      const d = await save(at('charging', { type: 'digital' }));
+      await w.do('link/save', { id: d, way: 'direct', confirmed: false, points: [{ ch: 'on', uuid: U.viSwitch, active: true }] });
+      w.ha.set('sensor.akku', '21.5', { charging: true, plugged: false });
+      await until('charging', () => lamp.active === 1);
+      await save({ id: d, ...at('plugged', { type: 'digital' }) });
+      await until('not plugged', () => lamp.active === 0);
+      await w.do('own/delete', { id: d });
+    });
+
+    test('a topic read in another way brings its value at once', async () => {
+      const mq = (path: string) => ({ name: 'Feld', room: '', type: 'analog', unit: '', direction: 'toLoxone', link: { kind: 'mqtt', stateTopic: 'feld/x', commandTopic: '', path } });
+      const id = await save(mq('a'));
+      await w.add(id);
+      await w.export('one', id);
+      await w.calm();
+      await w.broker.publish('feld/x', '{"a":1,"b":2}');
+      await until('a', () => input('Feld') === 1);
+      await save({ id, ...mq('b') });
+      await until('b', () => input('Feld') === 2);
       await w.do('own/delete', { id });
     });
 

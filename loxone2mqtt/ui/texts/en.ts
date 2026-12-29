@@ -176,6 +176,7 @@ export const en: Record<keyof typeof de, string> = {
   'item.gone': 'This device no longer exists', 'item.gone.do': 'It was deleted or is no longer visible to the user. If it returns, it is transferred again. Otherwise deselect it.',
   'item.blockGone': 'The connected block is missing in Loxone', 'item.blockGone.do': 'It was deleted or is no longer visible to the user. Choose another one under "Change connection".',
   'item.noAttribute': 'The device reports no matching value for the attribute “{name}” at the moment', 'item.noAttribute.do': 'Some devices only report it while they are switched on. If nothing arrives for a while, edit the input and check attribute and type.',
+  'item.noValue': 'The device does not report the chosen value at the moment', 'item.noValue.do': 'It is transferred as soon as it returns. If nothing arrives for a while, edit the input and choose another value.',
   'item.unavailable': 'The device is unavailable in Home Assistant', 'item.unavailable.do': 'Check the power and radio connection of the device.',
   'item.unsupported': 'This type can only be displayed: {type}', 'item.unsupported.do': 'It cannot be transferred yet.',
   'item.noExport': 'The template has not been created yet', 'item.noExport.do': 'Create it from the overview.', 'item.noImport': 'The template has not been reported as imported', 'item.noImport.do': 'Follow the instructions on the overview.',

@@ -4,6 +4,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { HA, LOX } from '../src/app.ts';
+import { readAs } from '../src/own.ts';
 import type { ItemDetails } from '../src/shared/types.ts';
 import { inputTemplate, outputTemplate, xmlEscape, type TemplatePoint } from '../src/xml/templates.ts';
 import { U, until } from './helpers.ts';
@@ -75,6 +76,11 @@ describe('every kind of device', () => {
     const titles = w.sim.udpInputs.map((x) => x.title).filter((x) => x.includes('Wetter'));
     assert.deepEqual(titles.sort(), ['Haus Wetter Luftdruck', 'Haus Wetter Luftfeuchte', 'Haus Wetter Temperatur', 'Haus Wetter Windgeschwindigkeit']);
     await until('values', () => input('Haus Wetter Temperatur') === 8.4 && input('Haus Wetter Luftdruck') === 1012.6 && input('Haus Wetter Windgeschwindigkeit') === 14.8);
+    const own = { name: 'Draußen', room: '', type: 'analog', unit: '°C', direction: 'toLoxone', link: { kind: 'entity', itemId: `${HA}weather.haus`, ch: 'temperature' } };
+    const { id } = await w.do<{ id: string }>('own/save', own);
+    await w.add(id);
+    await w.export('one', id);
+    await until('own value', () => input('Draußen') === 8.4);
     // After a restart of Home Assistant the weather comes in two steps.
     await w.ha.stop();
     const e = w.ha.entities.get('weather.haus')!;
@@ -82,8 +88,21 @@ describe('every kind of device', () => {
     await w.bridge.close();
     await w.ha.start();
     await w.boot();
+    // Another room while it reports nothing: value, type and imported template stay.
+    const { points } = structuredClone(w.bridge.cfg.links[id]!);
+    await w.do('own/save', { id, ...own, room: 'Garten' });
+    assert.deepEqual(w.bridge.cfg.links[id]!.points, points);
+    w.ha.set('weather.haus', 'rainy', {});
+    await until('says what is missing', () => w.item(id).problem?.code === 'item.noValue' && w.item(id).status === 'waiting');
     w.ha.set('weather.haus', 'sunny', { ...values, temperature: 12.5 });
+    await until('own value again', () => input('Draußen') === 12.5);
+    assert.equal(w.item(id).status, 'ok');
     await until('new value', () => input('Haus Wetter Temperatur') === 12.5);
+  });
+
+  test('text is only a number with a unit behind it, never a part of something else', () => {
+    for (const [s, n] of [['21.5', 21.5], ['-3', -3], ['21.5 °C', 21.5], ['87%', 87], ['12 kWh', 12], ['3 m3', 3], ['5 m/s', 5]] as const) assert.equal(readAs('analog', s), n, s);
+    for (const s of ['21,5 °C', '21,5', '2026-12-29T10:00:00', '2026-12-29', '192.168.1.5', '10:30', '1/2', 'eco', '12 Dec 2026', '']) assert.equal(readAs('analog', s), null, s);
   });
 
   test('number stays within its limits', async () => {

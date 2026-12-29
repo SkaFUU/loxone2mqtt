@@ -5,12 +5,18 @@ import { num, pointValue, type V } from './common.ts';
 import type { HaState } from './ha.ts';
 
 /** They describe the entity for the user interface of Home Assistant and are no values. */
-const HIDDEN = /^(friendly_name|icon|entity_picture.*|supported_features|supported_color_modes|device_class|state_class|unit_of_measurement|.*_unit|attribution|restored|assumed_state|editable|id|code_format|.*(token|password|secret).*)$/;
+const HIDDEN = /^(friendly_name|icon|entity_picture.*|supported_features|supported_color_modes|device_class|state_class|unit_of_measurement|.*_unit|attribution|restored|assumed_state|editable|id|code_format)$/;
+/** Names of attributes that may hold something nobody else should see; in doubt they are left out. */
+const SECRET = /token|passw|passphrase|passcode|pwd|kennwort|geheim|schl(ü|ue)ssel|secret|credential|cookie|jwt|bearer|authorization|api_?key|(private|access|encryption|shared|network|security)_?key|(access|user|door|lock|alarm|entry|security)_?code|(^|_)(pass|pin|puk|psk|otp|key|auth)(_?code)?\d*(_|$)|^code$/;
+/** An address with a login in it. */
+const SIGNED = /:\/\/[^/\s]*:[^/\s]*@|[?&][^=&]*(token|auth|key|sig|passw|pwd)[^=&]*=/i;
+const isSecret = (name: string): boolean => SECRET.test(name.replace(/([a-z0-9])([A-Z])|([A-Z])(?=[A-Z][a-z])/g, (_, a, b, c) => (c ? `${c}_` : `${a}_${b}`)).replace(/[^\p{L}\p{N}]+/gu, '_').toLowerCase());
 const UNITS: [RegExp, string][] = [[/(^|_)temp(erature)?($|_)|dew_point/, '°C'], [/humidity|battery(_level)?$|percent|position$|cloud_coverage/, '%']];
 
 /** Lists and nested values do not fit into one input. */
 function plain(s: HaState, name: string): string | null {
-  const v = Object.hasOwn(s.attributes, name) ? s.attributes[name] : null;
+  const v = Object.hasOwn(s.attributes, name) && !isSecret(name) ? s.attributes[name] : null;
+  if (typeof v === 'string' && SIGNED.test(v)) return null;
   return typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' ? String(v).trim() : null;
 }
 export function readAttribute(s: HaState, name: string, type: OwnInput['type']): V | null {

@@ -420,8 +420,8 @@ function Own({ id, close }: { id?: string; close(): void }) {
       if (!d) return;
       setPts(d.points);
       setAttrs(d.attributes ?? []);
-      // An existing point keeps what was saved for it.
-      if (link.kind === 'entity' && (link.attr || d.points.some((p) => p.ch === link.ch))) return;
+      // An existing point keeps what was saved for it, also while the device does not report this value.
+      if (link.kind === 'entity' && (link.attr || link.ch)) return;
       if (d.points[0]) choose(d.points[0], entity);
     });
   }, [entity]);
@@ -429,6 +429,8 @@ function Own({ id, close }: { id?: string; close(): void }) {
   const found = s.list.filter((i) => i.source === 'ha' && words.every((w) => `${i.name} ${i.room}`.toLocaleLowerCase().includes(w)))
     .sort((a, b) => a.name.localeCompare(b.name)).slice(0, 40);
   const chosen = entity ? s.items.get(entity) : undefined;
+  /** The saved value is not reported right now. */
+  const missing = link.kind === 'entity' && !!link.ch && pts.length > 0 && !pts.some((p) => p.ch === link.ch);
   const okLink = link.kind === 'entity' ? !!(link.itemId && (link.ch || link.attr))
     : (o.direction === 'fromLoxone' || !!link.stateTopic.trim()) && (o.direction === 'toLoxone' || !!link.commandTopic.trim());
   const running = !!id && !!s.items.get(id)?.selected;
@@ -456,7 +458,7 @@ function Own({ id, close }: { id?: string; close(): void }) {
           <Field label={t('own.find')} value={q} onInput={setQ} type="search" placeholder={t('devices.search')} />
           <ul class="picker">{found.map((i) => <li key={i.id}><button type="button" onClick={() => setO({ ...o, link: { kind: 'entity', itemId: i.id, ch: '' } })}><Icon name={i.category} size={18} /><span class="grow">{i.name}</span><span class="muted small">{roomOf(i)}</span></button></li>)}
             {!found.length && <li class="muted">{t('devices.noMatch')}</li>}</ul></>}
-        {!link.attr && pts.length > 1 && <Select label={t('own.value')} value={link.ch} options={pts.map((p): [string, string] => [p.ch, chName(p.ch)])} onChange={(ch) => choose(pts.find((p) => p.ch === ch)!, link.itemId)} />}
+        {!link.attr && (pts.length > 1 || missing) && <Select label={t('own.value')} value={link.ch} options={[...pts.map((p): [string, string] => [p.ch, chName(p.ch)]), ...(missing ? [[link.ch, chName(link.ch)] as [string, string]] : [])]} onChange={(ch) => { const p = pts.find((x) => x.ch === ch); if (p) choose(p, link.itemId); }} />}
         {chosen && (attrs.length > 0 || link.attr) && <Select label={t('own.attribute')} help={t('own.attributeHelp')} value={link.attr ?? ''}
           options={[['', t('own.attributeNone')], ...attrs.map((a): [string, string] => [a.name, `${a.name} (${short(valueText(a.value))})`]), ...(link.attr && !attrs.some((a) => a.name === link.attr) ? [[link.attr, link.attr] as [string, string]] : [])]}
           onChange={(n) => { const a = attrs.find((x) => x.name === n); if (a) chooseAttr(a); else if (!n && pts[0]) choose(pts[0], link.itemId); }} />}

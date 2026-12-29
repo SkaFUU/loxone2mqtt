@@ -34,6 +34,7 @@ describe('clicking through', { skip: chrome ? false : 'no Chrome found' }, () =>
       ha.add('switch.steckdose_buero', 'off', { friendly_name: 'Steckdose Büro', device_class: 'outlet' }, { room: 'Büro' });
       ha.add('switch.pumpe', 'off', { friendly_name: 'Pumpe' }, { room: 'Garten' });
       ha.add('sensor.boiler', '55', { friendly_name: 'Boilerfühler', unit_of_measurement: '°C', battery_level: 87, mode: 'eco' }, { room: 'Keller' });
+      ha.add('weather.haus', 'cloudy', { friendly_name: 'Wetter', temperature: 8.4, temperature_unit: '°C', humidity: 71 }, { room: 'Garten' });
       ha.add('alarm_control_panel.haus', 'disarmed', { friendly_name: 'Alarmzentrale' }, { room: 'Garten' });
       ha.add('lock.haustuer', 'locked', { friendly_name: 'Haustürschloss' }, { room: 'Garten' });
       await Promise.all([sim.start(), broker.start()]);
@@ -259,6 +260,33 @@ describe('clicking through', { skip: chrome ? false : 'no Chrome found' }, () =>
       await until('the attribute arrives', () => sim.udpInputs.find((x) => x.title.includes('Boiler Akku'))?.value === 87, 8000);
       await look('attribute-works');
       await p.keyboard.press('Escape');
+
+      // --- Editing keeps the saved value, also while the weather does not report it ---
+      await click('Neuer Ein-/Ausgang');
+      await fill('Gerät suchen', 'Wetter');
+      await p.locator('.picker button', { hasText: 'Wetter' }).click();
+      await field('Welcher Wert?').waitFor();
+      await field('Name').fill('Draußen');
+      await click('Weiter');
+      await p.locator('.way-card').first().waitFor();
+      await p.keyboard.press('Escape');
+      const weather = ha.entities.get('weather.haus')!;
+      weather.attributes = { friendly_name: 'Wetter' };
+      ha.set('weather.haus', 'unavailable');
+      await sleep(400);
+      await find('Draußen');
+      await row('Draußen').click();
+      await click('Bearbeiten');
+      await field('Raum').fill('Garten');
+      await field('Welcher Wert?').waitFor();
+      assert.deepEqual([await field('Welcher Wert?').inputValue(), await field('Einheit').inputValue()], ['temperature', '°C']);
+      await look('value-missing');
+      await click('Weiter');
+      await p.locator('.way-card').first().waitFor();
+      await p.keyboard.press('Escape');
+      const saved = Object.values((JSON.parse(fs.readFileSync(path.join(dir, 'config.json'), 'utf8')) as { own: Record<string, { name: string; room: string; type: string; link: { ch: string } }> }).own).find((x) => x.name === 'Draußen')!;
+      assert.deepEqual([saved.room, saved.type, saved.link.ch], ['Garten', 'analog', 'temperature']);
+      await find('');
 
       // --- A refused setting says so where the button is ---
       await p.getByRole('link', { name: 'Einstellungen' }).or(p.getByRole('button', { name: 'Einstellungen' })).first().click();

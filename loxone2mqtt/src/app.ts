@@ -415,7 +415,13 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
     for (const id of this.own.keys()) if (!this.cfg.own[id.slice(OWN.length)]) this.own.delete(id);
     for (const [k, o] of Object.entries(this.cfg.own)) {
       const old = this.own.get(OWN + k);
-      if (!old || JSON.stringify(old.o) !== JSON.stringify(o)) this.own.set(OWN + k, new OwnTopic(structuredClone(o)));
+      if (!old || JSON.stringify(old.o) !== JSON.stringify(o)) {
+        const now = new OwnTopic(structuredClone(o));
+        // The broker does not repeat a message just because we read it differently.
+        const topic = (x: OwnTopic) => (x.o.link.kind === 'mqtt' ? x.o.link.stateTopic : '');
+        if (old && old.raw !== null && topic(old) && topic(old) === topic(now)) now.receive(old.raw);
+        this.own.set(OWN + k, now);
+      }
     }
   }
   listen(): void {
@@ -524,6 +530,14 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
         ...(this.opt.tuning?.direct ? { timing: this.opt.tuning.direct } : {}),
       }),
     };
+  }
+
+  /** Another source for a running point: nothing of the old one counts any more, and Loxone gets the current value at once. */
+  sourceChanged(id: string): void {
+    for (const [k, d] of this.direct) if (d.itemId === id) { d.point.close(); this.direct.delete(k); }
+    this.deviceDown(id);
+    this.selectionChanged();
+    this.deviceState(id, true);
   }
 
   /** A device has reported something: pass it on to Loxone. */
@@ -704,6 +718,7 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
       if (!this.haDevices.has(eid)) return ['problem', { code: 'item.gone' }];
       if (this.ha.states.get(eid)?.state === 'unavailable') return ['problem', { code: 'item.unavailable' }];
       if (own?.link.kind === 'entity' && own.link.attr && this.ends(id)[0]?.read?.() == null) noValue = { code: 'item.noAttribute', params: { name: own.link.attr } };
+      else if (own?.link.kind === 'entity' && !own.link.attr && !this.ends(id).length) noValue = { code: 'item.noValue' };
     }
     if (l.way === 'direct') {
       if (this.lox.structure && active.some(([, p]) => p.uuid && !this.port(p.uuid))) return ['problem', { code: 'item.blockGone' }];

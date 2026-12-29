@@ -70,7 +70,8 @@ export class DirectPoint {
     const changed = !same(v, this.lastHa);
     this.lastHa = v;
     if (this.pendHa) {
-      if (near(v, this.pendHa.v, this.o.tol)) { this.clearHa(); this.setProblem(null); }
+      // While the newest command still waits, this is the answer to an older one.
+      if (this.next === null && near(v, this.pendHa.v, this.o.tol)) { this.clearHa(); this.setProblem(null); }
       return;
     }
     if (!changed) return;
@@ -160,6 +161,8 @@ export class DirectPoint {
     const p = this.pendHa;
     this.clearHa();
     if (!p) return;
+    // It was there already, so there was nothing new to report.
+    if (near(this.lastHa, p.v, this.o.tol)) { this.setProblem(null); this.push(); return; }
     // A blind on its way has moved but not arrived yet: follow it, that is no error.
     if (!same(this.lastHa, p.was)) { this.settled = false; this.tries = 0; this.push(); }
     else this.refused();
