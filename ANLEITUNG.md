@@ -2,7 +2,7 @@
 
 Diese Anleitung beginnt bei einem frisch installierten Home Assistant und endet mit Geräten, die du von beiden Seiten bedienen kannst.
 
-> **Bitte zuerst lesen:** Loxone2MQTT 0.1.0 ist eine erste Testversion. Sie wurde bisher nur mit einem nachgebauten Miniserver geprüft, noch nicht mit einem echten und auch noch nicht als App in Home Assistant. Du bist also einer der Ersten. Teste deshalb zuerst mit den harmlosen Testschaltern aus dieser Anleitung und lass Türen, Tore, Schlösser und Alarmanlage vorerst weg.
+> **Bitte zuerst lesen:** Loxone2MQTT 0.1.0 ist eine erste Testversion. Installation und Start in Home Assistant sind geprüft (Version 2026.12.3), das Zusammenspiel mit Loxone aber nur an einem nachgebauten Miniserver. Mit einem echten bist du einer der Ersten. Teste deshalb zuerst mit den harmlosen Testschaltern aus dieser Anleitung und lass Türen, Tore, Schlösser und Alarmanlage vorerst weg.
 
 **So hängt alles zusammen:** Loxone2MQTT läuft in Home Assistant und spricht über das Netzwerk mit dem Miniserver. Seine Geräte meldet es über MQTT an Home Assistant. MQTT ist ein Nachrichtendienst, die Zentrale dafür heißt **Mosquitto**.
 
@@ -20,7 +20,7 @@ Diese Anleitung beginnt bei einem frisch installierten Home Assistant und endet 
 
 Danach: [Vorlage für Loxone Config](#zusatz-vorlage-für-loxone-config) · [Wenn etwas nicht klappt](#wenn-etwas-nicht-klappt) · [Updates](#updates) · [Rückmeldung](#rückmeldung)
 
-Die Menüs in Home Assistant und Loxone Config können je nach Version etwas anders heißen.
+Die Menünamen in Home Assistant stammen aus Version 2026.12. In Loxone Config können sie je nach Version etwas anders heißen.
 
 ## 1 Vorbereiten
 
@@ -39,9 +39,9 @@ Bevor du anfängst:
 
 ## 2 Mosquitto installieren
 
-1. Öffne **Einstellungen → Apps** und wähle **App installieren** (oder **App-Store**).
+1. Öffne **Einstellungen → Apps** und wähle **App installieren**.
 2. Suche **Mosquitto broker**, öffne ihn und wähle **Installieren**.
-3. Wähle **Starten**. Lass **Beim Booten starten** eingeschaltet und schalte **Watchdog** ein, damit Mosquitto nach einem Absturz neu startet.
+3. Wähle **Starten**. Lass **Beim Systemstart starten** eingeschaltet und schalte **Watchdog** ein, damit Mosquitto nach einem Absturz neu startet.
 4. Warte ein bis zwei Minuten.
 
 An der Konfiguration von Mosquitto musst du nichts ändern.
@@ -49,8 +49,8 @@ An der Konfiguration von Mosquitto musst du nichts ändern.
 ## 3 MQTT einrichten
 
 1. Öffne **Einstellungen → Geräte & Dienste**.
-2. Oben unter **Entdeckt** erscheint **MQTT**. Wähle **Hinzufügen** oder **Konfigurieren** und bestätige.
-3. Erscheint dort nichts, wähle **Integration hinzufügen**, suche **MQTT** und nimm die Variante mit der App **Mosquitto broker**.
+2. Oben unter **Entdeckt** erscheint **MQTT**. Wähle **Hinzufügen** und bestätige die Frage, ob Home Assistant sich mit dem Broker der App verbinden soll.
+3. Erscheint dort nichts, wähle **Integration hinzufügen**, suche **MQTT** und nimm **Die offizielle Mosquitto-App verwenden** (der genaue Wortlaut kann abweichen).
 
 **Geschafft, wenn** MQTT in der Liste der Integrationen steht und keinen Fehler zeigt.
 
@@ -60,9 +60,9 @@ An der Konfiguration von Mosquitto musst du nichts ändern.
 
 Einen Benutzer brauchst du nur, wenn sich später **andere Geräte** selbst bei Mosquitto anmelden, zum Beispiel ein Shelly oder ein ESP:
 
-1. Öffne **Einstellungen → Personen → Benutzer** und wähle **Benutzer hinzufügen**. Fehlt der Punkt, schalte in deinem Profil den **Erweiterten Modus** ein.
+1. Öffne **Einstellungen → Personen → Benutzer** und wähle **Benutzer hinzufügen**.
 2. Nimm einen Namen wie `mqtt-geraete` und ein langes Passwort. `homeassistant` und `addons` sind nicht erlaubt.
-3. Lass **Administrator** aus und schalte **Anmeldung nur im lokalen Netzwerk** ein.
+3. Lass **Administrator** aus und schalte **Nur lokaler Zugriff** ein.
 4. Im Gerät trägst du dann die IP-Adresse von Home Assistant, Port `1883` und diesen Benutzer ein.
 
 ## 4 Testschalter und Benutzer in Loxone anlegen
@@ -134,7 +134,7 @@ Stimmt das Passwort nicht, probiere nicht oft hintereinander. Der Miniserver spe
 Zum Testen legst du in Home Assistant einen Schalter an, an dem nichts hängt:
 
 1. Öffne **Einstellungen → Geräte & Dienste → Helfer** und wähle **Helfer erstellen**.
-2. Nimm **Schalter** (englisch *Toggle*) und nenne ihn `Test HA`.
+2. Nimm **Schalter** und nenne ihn `Test HA`.
 
 Jetzt verbindest du ihn mit dem zweiten Testschalter in Loxone:
 
