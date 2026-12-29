@@ -181,7 +181,11 @@ describe('connection troubles', () => {
     await until('token login', () => sim.tokenLogins === 1 && client.online);
     assert.equal(sim.logins, 1);
     const first = [...sim.tokens][0];
-    await until('renewed', () => sim.tokens.size === 1 && [...sim.tokens][0] !== first, 4000);
+    // Ends in the moment of the renewal, when the answer with the new token is still on its way.
+    const end = Date.now() + 4000;
+    while (sim.tokens.has(first!) && Date.now() < end) await new Promise((r) => setImmediate(r));
+    assert.equal(sim.tokens.size, 1);
+    assert.ok(!sim.tokens.has(first!), 'renewed');
     await client.close();
     assert.equal(sim.tokens.size, 0);
     assert.equal(sim.killed.length, 1);

@@ -7,10 +7,12 @@ import type { HaState } from './ha.ts';
 /** They describe the entity for the user interface of Home Assistant and are no values. */
 const HIDDEN = /^(friendly_name|icon|entity_picture.*|supported_features|supported_color_modes|device_class|state_class|unit_of_measurement|.*_unit|attribution|restored|assumed_state|editable|id|code_format)$/;
 /** Names of attributes that may hold something nobody else should see; in doubt they are left out. */
-const SECRET = /token|passw|passphrase|passcode|pwd|kennwort|geheim|schl(ü|ue)ssel|secret|credential|cookie|jwt|bearer|authorization|api_?key|(private|access|encryption|shared|network|security)_?key|(access|user|door|lock|alarm|entry|security)_?code|(^|_)(pass|pin|puk|psk|otp|key|auth)(_?code)?\d*(_|$)|^code$/;
+const SECRET = /token|passw|passphrase|passcode|pwd|kennwort|geheim|schl(ü|ue)ssel|secret|credential|cookie|jwt|bearer|authoriz|oauth|session|(^|_)(pass|pin|puk|psk|otp|auth)\d*(_|$)|(key|pw|pin|psk|code)\d*(_|$)/;
+/** These look like a secret and are plain values. */
+const HARMLESS = /(weather|wmo|error|fault|status|state|condition|event|reason|warning|country|postal|post|zip|language|colou?r|mode)_?code|spin(?=_|$)/g;
 /** An address with a login in it. */
 const SIGNED = /:\/\/[^/\s]*:[^/\s]*@|[?&][^=&]*(token|auth|key|sig|passw|pwd)[^=&]*=/i;
-const isSecret = (name: string): boolean => SECRET.test(name.replace(/([a-z0-9])([A-Z])|([A-Z])(?=[A-Z][a-z])/g, (_, a, b, c) => (c ? `${c}_` : `${a}_${b}`)).replace(/[^\p{L}\p{N}]+/gu, '_').toLowerCase());
+const isSecret = (name: string): boolean => SECRET.test(name.replace(/([a-z0-9])([A-Z])|([A-Z])(?=[A-Z][a-z])/g, (_, a, b, c) => (c ? `${c}_` : `${a}_${b}`)).replace(/[^\p{L}\p{N}]+/gu, '_').toLowerCase().replace(HARMLESS, ''));
 const UNITS: [RegExp, string][] = [[/(^|_)temp(erature)?($|_)|dew_point/, '°C'], [/humidity|battery(_level)?$|percent|position$|cloud_coverage/, '%']];
 
 /** Lists and nested values do not fit into one input. */

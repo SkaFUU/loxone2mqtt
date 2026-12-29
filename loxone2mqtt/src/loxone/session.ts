@@ -338,9 +338,11 @@ export class LoxoneSession implements Session {
     const half = life > 0 ? life / 2 : 86_400_000;
     const wait = Math.min(Math.max(t.acquiredAt + half - Date.now(), 1000), 86_400_000);
     this.refresh = setTimeout(() => {
-      this.renew().catch((e) => log.warn(`Could not renew the login: ${errText(e)}`));
+      this.renewing = this.renew().catch((e) => log.warn(`Could not renew the login: ${errText(e)}`));
     }, wait);
   }
+
+  private renewing: Promise<void> | null = null;
 
   private async renew(): Promise<void> {
     const t = this.o.token;
@@ -358,9 +360,13 @@ export class LoxoneSession implements Session {
 
   /** Clean goodbye: the token must not stay valid on the Miniserver. */
   async logout(limitMs = 2000): Promise<boolean> {
-    const t = this.o.token;
-    if (!t || this.done) { this.destroy(); return false; }
+    if (!this.o.token || this.done) { this.destroy(); return false; }
+    if (this.refresh) clearTimeout(this.refresh);
     const kill = (async () => {
+      // A renewal under way replaces the token; the new one has to go.
+      await this.renewing;
+      const t = this.o.token;
+      if (!t) return false;
       const a = await this.request(`jdev/sys/killtoken/${tokenHash(t.token, await this.key(), t.hashAlg)}/${encodeURIComponent(this.o.user)}`, true, 'killtoken');
       return a.code === 200 || a.code === 401;
     })().catch(() => false);

@@ -388,7 +388,7 @@ describe('with templates', () => {
     const at = (attr: string, x: object = {}) => ({ name: 'Extra', room: '', type: 'analog', unit: '', direction: 'both', link: { kind: 'entity', itemId: `${HA}sensor.akku`, ch: 'value', attr }, ...x });
     const save = async (x: object) => (await w.do<{ id: string }>('own/save', x)).id;
     before(async () => {
-      w.ha.add('sensor.akku', '21.5', { friendly_name: 'Fühler', unit_of_measurement: '°C', battery_level: 87, charging: true, mode: 'eco', serial: null, list: [1], nested: { a: 1 }, wind_speed: 3, wind_speed_unit: 'm/s', access_token: 'geheim', accessToken: 'x', wifiPassword: 'x', Token: 'x', Password: 'x', api_key: 'x', apiKey: 'x', passwort: 'x', passwd: 'x', pwd: 'x', pin: 1234, PIN: 1, 'user pin': 1, alarm_pin_code: 1, WIFIPin: 1, stream: 'http://x/y?authSig=1' });
+      w.ha.add('sensor.akku', '21.5', { friendly_name: 'Fühler', unit_of_measurement: '°C', battery_level: 87, charging: true, mode: 'eco', spin_speed: 1200, weather_code: 3, serial: null, list: [1], nested: { a: 1 }, wind_speed: 3, wind_speed_unit: 'm/s', access_token: 'geheim', accessToken: 'x', wifiPassword: 'x', Token: 'x', Password: 'x', api_key: 'x', apiKey: 'x', passwort: 'x', passwd: 'x', pwd: 'x', pin: 1234, PIN: 1, 'user pin': 1, alarm_pin_code: 1, WIFIPin: 1, wifi_pw: 1, pw: 1, passkey: 1, wifikey: 1, session_id: 1, sessionId: 1, oauth: 1, zugangscode: 1, 'türcode': 1, stream: 'http://x/y?authSig=1' });
       await until('known', () => { w.bridge.flush(); return w.bridge.items.has(`${HA}sensor.akku`) && w.bridge.ha.entities.has('sensor.akku'); });
     });
 
@@ -398,6 +398,8 @@ describe('with templates', () => {
         { name: 'battery_level', type: 'analog', unit: '%', value: { num: 87, unit: '%' } },
         { name: 'charging', type: 'digital', unit: '', value: { on: true } },
         { name: 'mode', type: 'text', unit: '', value: { text: 'eco' } },
+        { name: 'spin_speed', type: 'analog', unit: '', value: { num: 1200 } },
+        { name: 'weather_code', type: 'analog', unit: '', value: { num: 3 } },
         { name: 'wind_speed', type: 'analog', unit: 'm/s', value: { num: 3, unit: 'm/s' } },
       ]);
       assert.equal((await w.do<ItemDetails>('item/details', { id: LOX + U.lamp })).attributes, undefined);
@@ -464,6 +466,42 @@ describe('with templates', () => {
       await until('a', () => input('Feld') === 1);
       await save({ id, ...mq('b') });
       await until('b', () => input('Feld') === 2);
+
+      // A topic that another point already hears.
+      const other = await save({ ...mq('a'), name: 'Zweiter', link: { ...mq('a').link, stateTopic: 'feld/y' } });
+      await w.calm();
+      await w.broker.publish('feld/y', '{"a":7}');
+      await until('the other one', () => { const v = w.item(other).value; return !!v && 'num' in v && v.num === 7; });
+      const y = (path: string, stateTopic = 'feld/y') => ({ id, ...mq(path), link: { ...mq(path).link, stateTopic } });
+      await save(y('a'));
+      await until('7', () => input('Feld') === 7);
+      assert.equal(w.item(id).status, 'ok');
+      // No value: the page says so instead of "works".
+      for (const x of [y('fehlt'), y('a', 'feld/leer')]) {
+        await save(x);
+        assert.deepEqual([w.item(id).status, w.item(id).problem?.code], ['waiting', 'item.noMessage']);
+      }
+      await w.do('own/delete', { id: other });
+      await w.do('own/delete', { id });
+    });
+
+    test('nothing of the old source is left on a direct connection', async () => {
+      const sw = (e: string) => ({ name: 'Quelle', room: '', type: 'digital', unit: '', direction: 'both', link: { kind: 'entity', itemId: HA + e, ch: 'on' } });
+      const lamp = w.sim.find('VI Steckdose Büro').states!;
+      w.ha.add('switch.alt', 'on', { friendly_name: 'Alt' });
+      w.ha.add('switch.neu', 'unknown', { friendly_name: 'Neu' });
+      await until('known', () => w.bridge.haDevices.has('switch.alt') && w.bridge.haDevices.has('switch.neu'));
+      const id = await save(sw('switch.alt'));
+      await w.do('link/save', { id, way: 'direct', confirmed: false, points: [{ ch: 'on', uuid: U.viSwitch, active: true }] });
+      await until('on', () => lamp.active === 1);
+      await save({ id, ...sw('switch.neu') });
+      assert.deepEqual([w.item(id).status, w.item(id).problem?.code], ['waiting', 'item.noValue']);
+      const n = w.ha.calls.length;
+      w.sim.set('VI Steckdose Büro', 'active', 0);
+      await w.calm();
+      assert.equal(w.ha.calls.length, n, 'the state of the new device is unknown, so nothing is switched');
+      w.ha.set('switch.neu', 'on');
+      await until('follows the new device', () => lamp.active === 1);
       await w.do('own/delete', { id });
     });
 

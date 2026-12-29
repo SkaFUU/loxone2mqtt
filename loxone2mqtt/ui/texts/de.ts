@@ -178,6 +178,7 @@ export const de = {
   'item.blockGone': 'Der verbundene Baustein fehlt in Loxone', 'item.blockGone.do': 'Er wurde gelöscht oder ist nicht mehr freigegeben. Wähle unter „Verbindung ändern“ einen anderen.',
   'item.noAttribute': 'Das Gerät liefert für das Attribut „{name}“ gerade keinen passenden Wert', 'item.noAttribute.do': 'Manche Geräte melden es nur, wenn sie eingeschaltet sind. Kommt länger nichts, bearbeite den Eingang und prüfe Attribut und Typ.',
   'item.noValue': 'Das Gerät liefert den gewählten Wert gerade nicht', 'item.noValue.do': 'Sobald er wieder kommt, wird er übertragen. Kommt länger nichts, bearbeite den Eingang und wähle einen anderen Wert.',
+  'item.noMessage': 'Auf dem Thema „{topic}“ kam noch kein passender Wert', 'item.noMessage.do': 'Manche Geräte senden erst bei der nächsten Änderung. Kommt länger nichts, bearbeite den Eingang und prüfe Thema, Feld und Typ.',
   'item.unavailable': 'Das Gerät ist in Home Assistant nicht erreichbar', 'item.unavailable.do': 'Prüfe Strom und Funkverbindung des Geräts.',
   'item.unsupported': 'Dieser Typ kann nur angezeigt werden: {type}', 'item.unsupported.do': 'Es gibt dafür noch keine Übertragung.',
   'item.noExport': 'Die Vorlage ist noch nicht erstellt', 'item.noExport.do': 'Erstelle sie über die Übersicht.', 'item.noImport': 'Die Vorlage ist noch nicht als importiert gemeldet', 'item.noImport.do': 'Folge der Anleitung auf der Übersicht.',

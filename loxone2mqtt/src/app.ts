@@ -229,7 +229,9 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
         this.publisher.resend();
       }
       for (const [id, o] of this.own) {
-        if (o.o.link.kind === 'mqtt' && o.o.link.stateTopic === topic && o.receive(payload)) { this.deviceState(id); this.touch(id); }
+        if (o.o.link.kind !== 'mqtt' || o.o.link.stateTopic !== topic) continue;
+        this.heard.set(topic, payload);
+        if (o.receive(payload)) { this.deviceState(id); this.touch(id); }
       }
     });
 
@@ -411,15 +413,20 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
 
   isMqttItem(id: string): boolean { return id.startsWith(OWN) && this.cfg.own[id.slice(OWN.length)]?.link.kind === 'mqtt'; }
 
+  /** The last message of every topic an own point listens to. */
+  private heard = new Map<string, string>();
+
   readOwn(): void {
+    const topics = new Set(Object.values(this.cfg.own).map((o) => (o.link.kind === 'mqtt' ? o.link.stateTopic : '')));
+    for (const t of this.heard.keys()) if (!topics.has(t)) this.heard.delete(t);
     for (const id of this.own.keys()) if (!this.cfg.own[id.slice(OWN.length)]) this.own.delete(id);
     for (const [k, o] of Object.entries(this.cfg.own)) {
       const old = this.own.get(OWN + k);
       if (!old || JSON.stringify(old.o) !== JSON.stringify(o)) {
         const now = new OwnTopic(structuredClone(o));
-        // The broker does not repeat a message just because we read it differently.
-        const topic = (x: OwnTopic) => (x.o.link.kind === 'mqtt' ? x.o.link.stateTopic : '');
-        if (old && old.raw !== null && topic(old) && topic(old) === topic(now)) now.receive(old.raw);
+        // The broker does not repeat a message for a topic we already hear.
+        const last = o.link.kind === 'mqtt' ? this.heard.get(o.link.stateTopic) : undefined;
+        if (last !== undefined) now.receive(last);
         this.own.set(OWN + k, now);
       }
     }
@@ -713,12 +720,14 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
     const own = this.own.get(id)?.o;
     const viaMqtt = own?.link.kind === 'mqtt';
     let noValue: Msg | undefined;
+    const first = this.ends(id)[0], silent = !!first?.read && first.read() === null;
+    if (own?.link.kind === 'mqtt' && this.mqtt.health.state === 'ok' && own.direction !== 'fromLoxone' && silent) noValue = { code: 'item.noMessage', params: { topic: own.link.stateTopic } };
     const eid = id.startsWith(HA) ? id.slice(HA.length) : own?.link.kind === 'entity' ? own.link.itemId.slice(HA.length) : '';
     if (!viaMqtt && this.ha.online && this.ha.running) {
       if (!this.haDevices.has(eid)) return ['problem', { code: 'item.gone' }];
       if (this.ha.states.get(eid)?.state === 'unavailable') return ['problem', { code: 'item.unavailable' }];
-      if (own?.link.kind === 'entity' && own.link.attr && this.ends(id)[0]?.read?.() == null) noValue = { code: 'item.noAttribute', params: { name: own.link.attr } };
-      else if (own?.link.kind === 'entity' && !own.link.attr && !this.ends(id).length) noValue = { code: 'item.noValue' };
+      if (own?.link.kind === 'entity' && own.link.attr && silent) noValue = { code: 'item.noAttribute', params: { name: own.link.attr } };
+      else if (own?.link.kind === 'entity' && !own.link.attr && (!first || silent)) noValue = { code: 'item.noValue' };
     }
     if (l.way === 'direct') {
       if (this.lox.structure && active.some(([, p]) => p.uuid && !this.port(p.uuid))) return ['problem', { code: 'item.blockGone' }];

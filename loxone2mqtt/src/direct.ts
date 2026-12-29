@@ -45,6 +45,8 @@ export class DirectPoint {
   private settled = false;
   private writing = false;
   private next: V | null = null;
+  /** Commands the device has not answered yet, oldest first. */
+  private sent: V[] = [];
   private closed = false;
   private readonly o: DirectEnds;
 
@@ -70,8 +72,11 @@ export class DirectPoint {
     const changed = !same(v, this.lastHa);
     this.lastHa = v;
     if (this.pendHa) {
-      // While the newest command still waits, this is the answer to an older one.
-      if (this.next === null && near(v, this.pendHa.v, this.o.tol)) { this.clearHa(); this.setProblem(null); }
+      // The device answers in the order of the commands, so this belongs to the oldest one that fits. Only the
+      // answer to the newest one counts; what an older one brought about is already outdated.
+      const i = changed || this.sent.length === 1 ? this.sent.findIndex((x) => near(v, x, this.o.tol)) : -1;
+      if (i >= 0) this.sent.splice(0, i + 1);
+      if (i >= 0 && !this.sent.length && this.next === null) { this.clearHa(); this.setProblem(null); }
       return;
     }
     if (!changed) return;
@@ -142,6 +147,7 @@ export class DirectPoint {
       while (this.next !== null && !this.closed) {
         const v = this.next;
         this.next = null;
+        if (this.pendHa) this.sent = [...this.sent.slice(-50), v];
         try {
           await this.o.writeHa!(v);
           const p = this.pendHa;
@@ -149,7 +155,8 @@ export class DirectPoint {
           else if (!p) this.setProblem(null);
         } catch (e) {
           log.warn(`${this.o.name}: ${errText(e)}`);
-          if (this.next !== null) continue;
+          if (this.next !== null) { this.sent.splice(this.sent.lastIndexOf(v), 1); continue; }
+          this.sent = [];
           this.clearHa();
           this.refused(e);
         }
@@ -159,6 +166,7 @@ export class DirectPoint {
 
   private haTimeout(): void {
     const p = this.pendHa;
+    this.sent = [];
     this.clearHa();
     if (!p) return;
     // It was there already, so there was nothing new to report.
@@ -179,6 +187,6 @@ export class DirectPoint {
   private clearHa(): void { if (this.pendHa?.timer) clearTimeout(this.pendHa.timer); this.pendHa = null; }
 
   loxDown(): void { this.clearLox(); this.lastLox = null; this.settled = false; this.tries = 0; }
-  haDown(): void { this.clearHa(); this.next = null; this.lastHa = null; }
+  haDown(): void { this.sent = []; this.clearHa(); this.next = null; this.lastHa = null; }
   close(): void { this.closed = true; this.clearLox(); this.clearHa(); this.next = null; }
 }

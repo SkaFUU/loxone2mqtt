@@ -12,6 +12,8 @@
 - The health check of the container follows `UI_PORT`
 - An own input can use an attribute of a Home Assistant device instead of its state
 - Weather from Home Assistant is supported: temperature, humidity, pressure, wind speed and condition
+- Own inputs say when their device or topic has not reported a value yet
+- The login at the Miniserver is also cancelled when the app ends while renewing it
 - After changing the source of an own input, Loxone gets the current value at once
 - Texts such as dates or "21,5" are no longer cut to a number, only a number with a unit is read as one
 - A value that changes at the same moment as the entity id is no longer missed

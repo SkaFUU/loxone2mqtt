@@ -258,6 +258,7 @@ describe('clicking through', { skip: chrome ? false : 'no Chrome found' }, () =>
       sim.importTemplate(fs.readFileSync(await got.path(), 'utf8'));
       await click('Ist importiert, jetzt prüfen');
       await until('the attribute arrives', () => sim.udpInputs.find((x) => x.title.includes('Boiler Akku'))?.value === 87, 8000);
+      await p.getByText('Boiler Akku prüfen').waitFor();
       await look('attribute-works');
       await p.keyboard.press('Escape');
 
@@ -272,7 +273,7 @@ describe('clicking through', { skip: chrome ? false : 'no Chrome found' }, () =>
       await p.keyboard.press('Escape');
       const weather = ha.entities.get('weather.haus')!;
       weather.attributes = { friendly_name: 'Wetter' };
-      ha.set('weather.haus', 'unavailable');
+      ha.set('weather.haus', 'cloudy');
       await sleep(400);
       await find('Draußen');
       await row('Draußen').click();
