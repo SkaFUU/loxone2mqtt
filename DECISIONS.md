@@ -31,6 +31,7 @@ Decisions taken without asking, newest topics at the end. Each can be changed la
 23. **The backup from the settings page contains the template key but no passwords.** Without the key, imported templates would stop working.
 24. **Every press of a button counts**, with at most 10 waiting.
 25. **The README exists in German and English**, the checklist for the real Miniserver only in German.
-26. **An own input or output is confirmed again when an edit lets it operate a door, gate, lock or alarm system.** The server refuses the edit without the confirmation and saves nothing. Its own name counts too, not only its target. Points that only display something need no confirmation.
+26. **An own input or output is confirmed again when an edit lets it operate a door, gate, lock or alarm system.** The server refuses the edit without the confirmation and saves nothing. Its own name counts too, not only its target. Points that only display something need no confirmation, unless they are directly connected to such a block of the Miniserver (29).
 27. **Stored passwords and tokens only go to the address they were entered for.** Another address, port or protocol needs them again, for the connection test, for saving and after restoring a backup.
 28. **A protected push button cannot be selected.** Protected blocks are only displayed, and a push button has nothing to display.
+29. **Connecting a device directly to a gate, door, lock or alarm system of the Miniserver needs the same confirmation**, because the device in Home Assistant then operates it. Editing the source of such a point asks again. A block that is only read asks nothing.

@@ -156,6 +156,39 @@ describe('directly connected', () => {
     await w.do('own/delete', { id });
   });
 
+  test('[L36] a gate of the Miniserver needs a confirmation before a device drives it', async () => {
+    const gate = '20000001-0000-0042-ffff000000000001';
+    w.sim.controls.push({ ...block(), uuid: gate, name: 'Garagentor Antrieb', states: { active: 0 } });
+    w.sim.lastModified += '1';
+    w.sim.dropAll();
+    await until('the new block', () => w.bridge.lox.online && w.bridge.lox.structure!.byUuid.has(gate));
+    await w.ready();
+    const BUERO = `${HA}switch.buero`;
+    const list = (await w.do<ItemDetails>('item/details', { id: BUERO })).candidates.on!;
+    assert.equal(list.find((c) => c.uuid === gate)!.sensitive, true);
+    assert.equal(list.find((c) => c.uuid === U.viSwitch)!.sensitive, false);
+    await assert.rejects(direct(BUERO, { on: gate }), /link.confirm/);
+    await assert.rejects(direct(WINDOW, { on: gate }), /link.confirm|link.nothing/);
+    assert.ok(!w.bridge.linkedBlocks.has(gate));
+    await direct(BUERO, { on: gate }, true);
+    assert.ok(w.bridge.linkedBlocks.has(gate));
+    await w.drop(BUERO);
+
+    // The same for own points, also when an edit gives the gate another source.
+    const at = (itemId: string, direction: string) => ({ name: 'Punkt', room: '', type: 'digital', unit: '', direction, link: { kind: 'entity', itemId, ch: 'on' } });
+    const { id } = await w.do<{ id: string }>('own/save', at(BUERO, 'fromLoxone'));
+    await direct(id, { on: gate }); // The gate is only read.
+    for (const d of ['toLoxone', 'both']) await assert.rejects(w.do('own/save', { id, ...at(BUERO, d) }), /link.confirm/);
+    await w.do('own/save', { id, ...at(BUERO, 'both'), confirmed: true });
+    await w.do('own/save', { id, ...at(BUERO, 'both'), room: 'Flur' });
+    await assert.rejects(w.do('own/save', { id, ...at(SOCKET, 'both') }), /link.confirm/);
+    await w.do('own/delete', { id });
+    const mq = { name: 'Punkt', room: '', type: 'digital', unit: '', direction: 'toLoxone', link: { kind: 'mqtt', stateTopic: 'x/s', commandTopic: '', path: '' } };
+    const own = await w.do<{ id: string }>('own/save', mq);
+    await assert.rejects(direct(own.id, { on: gate }), /link.confirm/);
+    await w.do('own/delete', { id: own.id });
+  });
+
   test('[L23] an entity with a new id stays connected', async () => {
     w.ha.rename('switch.steckdose_kueche', 'switch.kaffee');
     await until('followed', () => { w.bridge.flush(); return w.bridge.items.get(`${HA}switch.kaffee`)?.selected; });

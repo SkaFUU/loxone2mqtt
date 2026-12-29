@@ -82,6 +82,7 @@ export const de = {
   'bring.directHint': 'Beim Verbinden übernimmt der Baustein den Zustand des Geräts. Als eigenes Gerät in Home Assistant wird er dann nicht mehr angelegt.',
   'bring.noBlock': 'Kein passender Baustein gefunden', 'bring.noBlockText': 'Lege in Loxone Config zum Beispiel einen Schalter an, gib ihn für die Visualisierung und deinen Benutzer frei und speichere ins Gerät. Er erscheint dann hier. Oder nimm die Vorlage.',
   'bring.textOnlyDirect': 'Texte gehen nur über „Direkt verbinden“', 'bring.inOut': 'Status und Bedienung', 'bring.in': 'Nur Status', 'bring.out': 'Nur Bedienung',
+  'bring.confirmBlock': 'Ich möchte, dass dieses Gerät das Tor, die Tür, das Schloss oder die Alarmanlage in Loxone steuert.',
   'bring.confirm': 'Ich möchte, dass dieses Gerät von Loxone aus bedient werden kann.',
 
   'check.title': '{name} prüfen', 'check.tryXml': 'Schalte das Gerät jetzt einmal in Home Assistant und einmal in Loxone. Die Anzeige aktualisiert sich von selbst.',

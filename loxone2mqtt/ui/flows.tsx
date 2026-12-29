@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ExportInfo, Item, ItemDetails, OwnInput, PointInfo, PreviewLine, TestResult, Way } from '../src/shared/types.ts';
-import { ownGuarded, ownNeedsConfirm } from '../src/mapping/common.ts';
+import { ownDrivesOther, ownGuarded, ownNeedsConfirm } from '../src/mapping/common.ts';
 import { call, store } from './api.ts';
 import { clearDraft } from './devices.tsx';
 import { ago, t, tm, valueText } from './i18n.ts';
@@ -188,6 +188,11 @@ function Preview({ add, remove, close }: { add: string[]; remove: string[]; clos
   );
 }
 
+function ConfirmBox({ state, onChange, device, block }: { state: boolean; onChange(v: boolean): void; device: boolean; block: boolean }) {
+  const text = [device && t('bring.confirm'), block && t('bring.confirmBlock')].filter(Boolean).join(' ');
+  return <div class="confirm"><Check state={state} label={text} onChange={onChange}>{text}</Check></div>;
+}
+
 // --- Bring a device to Loxone ------------------------------------------------
 
 function Bring({ id, close }: { id: string; close(): void }) {
@@ -219,8 +224,13 @@ function Bring({ id, close }: { id: string; close(): void }) {
     setActive(Object.fromEntries(d.points.map((p) => [p.ch, p.active])));
     setWay(item?.way ?? (Object.keys(best).length || !d.points.some((p) => p.xmlPossible) ? 'direct' : 'xml'));
   }, [d, best]);
+  // The tick is for exactly this block.
+  useEffect(() => setConfirmed(false), [way, JSON.stringify(target)]);
   if (!item) return null;
   const xmlOk = d?.points.some((p) => p.xmlPossible) ?? true;
+  // Home Assistant would operate a gate, door or alarm system of the Miniserver.
+  const gate = way === 'direct' && !!d?.points.some((p) => p.readable && d.candidates[p.ch]?.some((x) => x.uuid === target[p.ch] && x.sensitive));
+  const ask = item.sensitive || gate;
   const chosen = d?.points.filter((p) => (way === 'xml' ? active[p.ch] && p.xmlPossible : target[p.ch])) ?? [];
 
   const save = async () => {
@@ -259,7 +269,7 @@ function Bring({ id, close }: { id: string; close(): void }) {
     `${x.name}${x.room ? ` (${x.room})` : ''}${x.usedBy ? ` – ${t('bring.used', { name: x.usedBy })}` : x.score >= 50 ? ` – ${t('bring.fits')}` : ''}`;
   return (
     <Dialog key="points" title={t('bring.title', { name: item.name })} sub={t('ui.step', { n: 2, of: 2 })} onClose={close} onBack={() => setStep('way')}
-      footer={<><span class="grow" /><Button kind="primary" icon={way === 'direct' ? 'link' : 'file'} disabled={!chosen.length || (item.sensitive && !confirmed)} onClick={save}>{t(way === 'direct' ? 'bring.connect' : 'bring.create')}</Button></>}>
+      footer={<><span class="grow" /><Button kind="primary" icon={way === 'direct' ? 'link' : 'file'} disabled={!chosen.length || (ask && !confirmed)} onClick={save}>{t(way === 'direct' ? 'bring.connect' : 'bring.create')}</Button></>}>
       {err && <Notice msg={err} />}
       <p>{t(way === 'direct' ? 'bring.chooseBlock' : 'bring.choosePoints')}</p>
       {way === 'direct' ? <>
@@ -280,7 +290,7 @@ function Bring({ id, close }: { id: string; close(): void }) {
             <span class="row-value">{valueText(p.value)}</span></li>
         ))}</ul>
       )}
-      {item.sensitive && <div class="confirm"><Check state={confirmed} label={t('bring.confirm')} onChange={setConfirmed}>{t('bring.confirm')}</Check></div>}
+      {ask && <ConfirmBox state={confirmed} onChange={setConfirmed} device={item.sensitive} block={gate} />}
     </Dialog>
   );
 }
@@ -377,8 +387,11 @@ function Own({ id, close }: { id?: string; close(): void }) {
   const [err, run] = useAction();
   const [pts, setPts] = useState<PointInfo[]>([]);
   const [q, setQ] = useState('');
-  useEffect(() => { if (id) void run(() => call<ItemDetails>('item/details', { id })).then((d) => { if (d?.own) { setO(d.own); setWas(d.own); } }); }, [id]);
+  useEffect(() => { if (id) void run(() => call<ItemDetails>('item/details', { id })).then((d) => { if (d?.own) { setO(d.own); setWas(d.own); setGate(item?.way === 'direct' && d.points.some((p) => p.target && d.candidates[p.ch]?.some((x) => x.uuid === p.target!.uuid && x.sensitive))); } }); }, [id]);
   const [was, setWas] = useState<OwnInput>();
+  /** Directly connected to a gate, door or alarm system of the Miniserver. */
+  const [gate, setGate] = useState(false);
+  const item = id ? s.items.get(id) : undefined;
   const [confirmed, setConfirmed] = useState(false);
   const link = o.link;
   const entity = link.kind === 'entity' ? link.itemId : '';
@@ -404,7 +417,9 @@ function Own({ id, close }: { id?: string; close(): void }) {
   const okLink = link.kind === 'entity' ? !!(link.itemId && link.ch)
     : (o.direction === 'fromLoxone' || !!link.stateTopic.trim()) && (o.direction === 'toLoxone' || !!link.commandTopic.trim());
   const running = !!id && !!s.items.get(id)?.selected;
-  const ask = running && (err?.code === 'link.confirm' || ownNeedsConfirm(was, o, (p) => ownGuarded(p, p.link.kind === 'entity' && !!s.items.get(p.link.itemId)?.sensitive)));
+  const askBlock = running && gate && ownDrivesOther(was, o);
+  const askDevice = running && ownNeedsConfirm(was, o, (p) => ownGuarded(p, p.link.kind === 'entity' && !!s.items.get(p.link.itemId)?.sensitive));
+  const ask = askBlock || askDevice || (running && err?.code === 'link.confirm');
   // The tick is for exactly this device; another one needs its own.
   useEffect(() => setConfirmed(false), [JSON.stringify(o.link), o.direction, o.name]);
   const save = async () => {
@@ -439,7 +454,7 @@ function Own({ id, close }: { id?: string; close(): void }) {
         {link.kind === 'mqtt' && <Select label={t('own.type')} value={o.type} onChange={(type) => setO({ ...o, type })} options={[['digital', t('own.digital')], ['analog', t('own.analog')], ['text', t('own.text')]]} />}
         {o.type === 'analog' && <Field label={t('own.unit')} value={o.unit} placeholder="°C" onInput={(unit) => setO({ ...o, unit })} />}
       </>}
-      {ask && <div class="confirm"><Check state={confirmed} label={t('bring.confirm')} onChange={setConfirmed}>{t('bring.confirm')}</Check></div>}
+      {ask && <ConfirmBox state={confirmed} onChange={setConfirmed} device={askDevice || !askBlock} block={askBlock} />}
     </Dialog>
   );
 }

@@ -27,6 +27,8 @@ describe('clicking through', { skip: chrome ? false : 'no Chrome found' }, () =>
   for (const [name, width, height] of [['PC', 1280, 860], ['phone', 390, 844]] as const) {
     test(`first setup, both ways to Loxone and deselecting on a ${name}`, async (c) => {
       const sim = sampleHouse();
+      const GATE = '20000001-0000-0043-ffff000000000001';
+      sim.controls.push({ ...sim.find('Steckdose Küche'), uuid: GATE, name: 'Hoftor Antrieb', room: 'Garage', states: { active: 0 } });
       const broker = new SimBroker();
       const ha = new SimHa();
       ha.add('switch.steckdose_buero', 'off', { friendly_name: 'Steckdose Büro', device_class: 'outlet' }, { room: 'Büro' });
@@ -109,7 +111,7 @@ describe('clicking through', { skip: chrome ? false : 'no Chrome found' }, () =>
       await look('devices');
 
       // --- "Select all" never ticks doors, gates, locks and alarm systems ---
-      const guarded = ['Garagentor', 'Alarmzentrale', 'Haustürschloss'];
+      const guarded = ['Garagentor', 'Hoftor Antrieb', 'Alarmzentrale', 'Haustürschloss'];
       const box = (text: string) => p.locator('.rows li', { hasText: text }).locator('.check').first();
       const ticked = async (text: string) => (await box(text).getAttribute('aria-checked')) ?? String(await box(text).locator('input').isChecked());
       const allTicked = async (by: () => Promise<void>, also: string) => {
@@ -162,6 +164,27 @@ describe('clicking through', { skip: chrome ? false : 'no Chrome found' }, () =>
       await look('direct-works');
       await click('Fertig');
 
+      // --- A gate of the Miniserver is only connected with a tick for exactly this block ---
+      await find('Pumpe');
+      await row('Pumpe').click();
+      await click('In Loxone verfügbar machen');
+      await p.locator('.way-card', { hasText: 'Direkt verbinden' }).click();
+      await click('Weiter');
+      const connect = p.getByRole('button', { name: 'Verbinden', exact: true });
+      const tick = p.locator('dialog .confirm .check');
+      await p.getByLabel('Baustein in Loxone').selectOption(GATE);
+      await tick.waitFor();
+      assert.ok(await connect.isDisabled());
+      await look('gate');
+      await tick.click();
+      assert.ok(await connect.isEnabled());
+      await p.getByLabel('Baustein in Loxone').selectOption(U.socket);
+      await tick.waitFor({ state: 'detached' });
+      await p.getByLabel('Baustein in Loxone').selectOption(GATE);
+      await tick.waitFor();
+      assert.ok(await connect.isDisabled(), 'the tick does not carry over');
+      await p.keyboard.press('Escape');
+
       // --- Home Assistant to Loxone with templates ---
       await find('Pumpe');
       await row('Pumpe').click();
@@ -205,6 +228,19 @@ describe('clicking through', { skip: chrome ? false : 'no Chrome found' }, () =>
       await until('the lamp is gone from Home Assistant', () => !ha.find(lamp));
       await find('');
       await look('end');
+
+      // --- A refused setting says so where the button is ---
+      await p.getByRole('link', { name: 'Einstellungen' }).or(p.getByRole('button', { name: 'Einstellungen' })).first().click();
+      await fill('Adresse des Miniservers', '127.0.0.1:9');
+      await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      await click('Speichern');
+      const notice = p.locator('.applybar .notice');
+      await notice.waitFor();
+      await sleep(300);
+      const at = (await notice.boundingBox())!;
+      assert.ok(at.y >= 0 && at.y + at.height <= height, 'the message is visible');
+      assert.match(await notice.innerText(), /geänderte Adresse/);
+      await look('refused');
 
       assert.deepEqual(errors, []);
       for (const secret of [sim.password, broker.password, ha.token]) assert.ok(!output.includes(secret), 'secret in the log');

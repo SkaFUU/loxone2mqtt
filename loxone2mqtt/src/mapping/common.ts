@@ -15,13 +15,17 @@ export const round = (v: number, decimals = 3): number => Number(v.toFixed(decim
  * Things that open a house or guard it. They are left out of "select all" and confirmed one by one.
  * Deliberately generous: a harmless device that asks once more is better than an open gate.
  */
-const DRIVE = '(antrieb|motor|öffner|oeffner|steuerung|taster|schalter|kontakt|relais|aktor|impuls)';
+const DRIVE = '(antrieb|motor|öffner|oeffner|steuerung|taster|taste|schalter|kontakt|relais|aktor|impuls|flügel|fluegel)';
+const DRIVE_EN = '(opener|button|relay|switch|trigger|control|contact|drive)';
 const GUARD = [
   /t(ü|ue)r(?!kis|kei|m(e[ns]?\b|chen))/i,
   new RegExp(`(^|[^a-zäöüß])tor(e|en|s)?${DRIVE}?($|[^a-zäöüß])`, 'i'),
   /(garagen|garten|hof|einfahrts?|schiebe|roll|sektional|eingangs|haupt)tor/i,
-  /garagen?(antrieb|motor|steuerung)/i,
-  /garagen?\b.*(öffn|oeffn|schlie|open|close|\b(auf|zu)\b)|(öffn|oeffn|schlie|open|close).*\bgarage/i,
+  // "Garagentaster", "Garage Motor", "Garage 2 Taster", "Taster Garage"; but not "Garage Lichtschalter".
+  new RegExp(`garagen?[\\s_./-]*((\\d+|links|rechts|left|right)[\\s_./-]*)?(${DRIVE}|${DRIVE_EN})`, 'i'),
+  new RegExp(`(^|[^a-zäöüß])(${DRIVE}|${DRIVE_EN})[\\s_./-]+garage`, 'i'),
+  /\b(garagen?|(ein|aus|zu)fahrt|hof|driveway)\b.*(öffn|oeffn|schlie|open|close|\b(auf|zu)\b)|(öffn|oeffn|schlie|open|close).*\b(garage|(ein|aus|zu)fahrt|hof|driveway)/i,
+  /t(ö|oe)r(l|chen)\b/i,
   /(^|[^e])schl(o|ö|oe)(ss|ß)/i,
   /öffner|oeffner|pforte|riegel|schranke|alarm|einbruch|scharf/i,
   /\b(front|back|garage)? ?doors?\b|\bgates?\b|\b(un)?lock(ed|s)?\b|\bbarrier\b|\bburglar/i,
@@ -32,7 +36,7 @@ function compoundGate(name: string): boolean {
   // No lookbehind here: this also runs in the browser, and older ones reject the whole script because of it.
   for (const m of name.matchAll(new RegExp(`([a-zäöüß]+?)tor(e|en|s)?${DRIVE}?(?![a-zäöüß])`, 'gi'))) {
     const before = m[1]!.toLowerCase(), many = /^en?$/i.test(m[2] ?? '');
-    if (/(auto|haus|fahrts|gangs)$/.test(before)) return true;
+    if (/(auto|haus|bau|fahrts|gangs)$/.test(before)) return true;
     if (/[aiouc]$|[aeiou]k$|[ie]s$|(^|[^p])p$|^(kon|men|kan)$/.test(before)) continue;
     // Raffstore, Storen: blinds.
     if (/s$/.test(before) && (many || /(^|ff)s$/.test(before))) continue;
@@ -40,7 +44,9 @@ function compoundGate(name: string): boolean {
   }
   return false;
 }
-export const looksGuarded = (name: string): boolean => GUARD.some((r) => r.test(name)) || compoundGate(name);
+const guardedName = (name: string): boolean => GUARD.some((r) => r.test(name)) || compoundGate(name);
+/** Also with the words of "TorSüd" apart. */
+export const looksGuarded = (name: string): boolean => guardedName(name) || guardedName(name.replace(/([a-zäöüß])([A-ZÄÖÜ])/g, '$1 $2'));
 
 type OwnPoint = Pick<OwnInput, 'name' | 'direction' | 'link'>;
 /** A freely defined point that lets Loxone operate a door, gate, lock or alarm system. */
@@ -52,6 +58,13 @@ export function ownGuarded(o: OwnPoint, targetGuarded: boolean): boolean {
 export function ownNeedsConfirm(before: OwnPoint | undefined, now: OwnPoint, guarded: (o: OwnPoint) => boolean): boolean {
   const target = ({ link: l }: OwnPoint) => (l.kind === 'entity' ? `${l.itemId} ${l.ch}` : l.commandTopic.trim());
   return guarded(now) && (!before || !guarded(before) || before.link.kind !== now.link.kind || target(before) !== target(now));
+}
+
+/** Something else than before would drive the block it is directly connected to. */
+export function ownDrivesOther(before: OwnPoint | undefined, now: OwnPoint): boolean {
+  const source = ({ link: l }: OwnPoint) => (l.kind === 'entity' ? `${l.itemId} ${l.ch}` : `${l.stateTopic.trim()} ${l.path.trim()}`);
+  if (now.direction === 'fromLoxone') return false;
+  return !before || before.direction === 'fromLoxone' || before.link.kind !== now.link.kind || source(before) !== source(now);
 }
 
 export function pointValue(type: PointType, v: V | null, unit = ''): ItemValue | null {

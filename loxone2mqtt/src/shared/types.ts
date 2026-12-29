@@ -131,7 +131,7 @@ export interface PointInfo {
   lastCommand?: number;
 }
 
-export interface Candidate { uuid: string; name: string; room: string; type: string; score: number; usedBy?: string }
+export interface Candidate { uuid: string; name: string; room: string; type: string; score: number; usedBy?: string; /** Door, gate, lock or alarm system. */ sensitive: boolean }
 
 export interface ItemDetails {
   id: string;

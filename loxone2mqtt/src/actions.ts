@@ -10,7 +10,7 @@ import { cleanConfig, cleanOwn, newKey, validPort, validTopic, type Link, type S
 import { haSocketUrl } from './ha/client.ts';
 import { parseAddress } from './loxone/protocol.ts';
 import { blockPort, similarity } from './mapping/blocks.ts';
-import { ownNeedsConfirm, pointValue } from './mapping/common.ts';
+import { ownDrivesOther, ownNeedsConfirm, pointValue } from './mapping/common.ts';
 import { slug } from './mapping/loxone.ts';
 import { isPlainTopic } from './own.ts';
 import { errText, hideSecret, logger, logLines } from './util/log.ts';
@@ -301,7 +301,7 @@ export class Actions {
       // A device with several values: "… Helligkeit" fits better to the brightness.
       const names = [i.name, `${i.name} ${de[`ch.${e.ch}` as keyof typeof de] ?? ''}`, `${i.name} ${en[`ch.${e.ch}` as keyof typeof en] ?? ''}`];
       const score = Math.max(...names.map((n) => similarity(n, i.room, c)));
-      out.push({ uuid: c.uuid, name: c.name, room: c.room, type: c.type, score, ...(by && by !== id ? { usedBy: b.items.get(by)?.name ?? by } : {}) });
+      out.push({ uuid: c.uuid, name: c.name, room: c.room, type: c.type, score, sensitive: b.blockGuarded(c.uuid), ...(by && by !== id ? { usedBy: b.items.get(by)?.name ?? by } : {}) });
     }
     return out.sort((x, y) => y.score - x.score || x.name.localeCompare(y.name));
   }
@@ -338,6 +338,8 @@ export class Actions {
       if (!c || c.parent || blockPort(c, b.ctx)?.type !== e.type) fail('link.badBlock');
       const by = b.linkedBlocks.get(uuid);
       if ((by && by !== id) || used.has(uuid)) fail('link.blockUsed', { name: c!.name });
+      // The other direction: the device in Home Assistant would operate the gate of the Miniserver.
+      if (e!.read && b.blockGuarded(uuid) && !confirmed) fail('link.confirm');
       used.add(uuid);
       wanted.set(ch, uuid);
     }
@@ -370,6 +372,8 @@ export class Actions {
     const id = old.startsWith(OWN) && b.cfg.own[old.slice(OWN.length)] ? old : OWN + randomBytes(5).toString('hex');
     const known = b.cfg.links[id];
     if (known && !known.off && x.confirmed !== true && ownNeedsConfirm(b.cfg.own[id.slice(OWN.length)], o, (p) => b.ownGuarded(p))) fail('link.confirm');
+    const drivesGate = known?.way === 'direct' && Object.values(known.points).some((p) => p.active && p.uuid && b.blockGuarded(p.uuid));
+    if (known && !known.off && drivesGate && x.confirmed !== true && ownDrivesOther(b.cfg.own[id.slice(OWN.length)], o)) fail('link.confirm');
     const before = b.cfg.own[id.slice(OWN.length)], typeBefore = b.ends(id)[0]?.type;
     delete o.id;
     b.cfg.own[id.slice(OWN.length)] = o;

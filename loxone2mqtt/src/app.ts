@@ -641,6 +641,9 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
     return ownGuarded(o, o.link.kind === 'entity' && this.haDevices.get(o.link.itemId.slice(HA.length))?.sensitive !== false);
   }
 
+  /** A gate, door or alarm system of the Miniserver; not known: in doubt it is one. */
+  blockGuarded(uuid: string): boolean { return this.loxDevices.get(uuid)?.sensitive !== false; }
+
   private ownItem(id: string): Item {
     const { o } = this.own.get(id)!;
     const target = o.link.kind === 'entity' ? this.haDevices.get(o.link.itemId.slice(HA.length)) : undefined;

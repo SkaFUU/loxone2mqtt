@@ -125,12 +125,12 @@ export function demoApi(kind: string): Api {
     'item/details': (b: { id: string }): ItemDetails => {
       const i = get(b.id);
       const blocks: Candidate[] = [
-        { uuid: 'a', name: `Taste ${i.name}`, room: i.room, type: 'Switch', score: 80 },
-        { uuid: 'b', name: 'Bewässerung Hochbeet', room: 'Garten', type: 'Switch', score: 5 },
-        { uuid: '1', name: 'Taste Steckdose', room: 'Küche', type: 'Switch', score: 10, ...(i.linkedTo === 'lox:4' ? {} : { usedBy: 'Steckdose Kaffeemaschine' }) },
+        { uuid: 'a', name: `Taste ${i.name}`, room: i.room, type: 'Switch', score: 80, sensitive: false },
+        { uuid: 'b', name: 'Bewässerung Hochbeet', room: 'Garten', type: 'Switch', score: 5, sensitive: false },
+        { uuid: '1', name: 'Taste Steckdose', room: 'Küche', type: 'Switch', score: 10, sensitive: false, ...(i.linkedTo === 'lox:4' ? {} : { usedBy: 'Steckdose Kaffeemaschine' }) },
       ];
       return {
-        id: i.id, points: points(i), candidates: i.source === 'loxone' ? {} : { on: blocks, brightness: [{ uuid: 'c', name: 'Regler Helligkeit', room: i.room, type: 'Slider', score: 40 }] },
+        id: i.id, points: points(i), candidates: i.source === 'loxone' ? {} : { on: blocks, brightness: [{ uuid: 'c', name: 'Regler Helligkeit', room: i.room, type: 'Slider', score: 40, sensitive: false }] },
         advanced: [{ label: 'adv.id', value: i.id }, { label: 'adv.type', value: i.type }],
         ...(i.source === 'own' ? { own: { id: i.id, name: i.name, room: i.room, type: 'digital', unit: '', direction: 'both', link: { kind: 'mqtt', stateTopic: 'garten/pumpe/status', commandTopic: 'garten/pumpe/set', path: '' } } satisfies OwnInput } : {}),
       };

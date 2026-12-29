@@ -83,6 +83,7 @@ export const en: Record<keyof typeof de, string> = {
   'bring.directHint': 'When connected, the block takes over the state of the device. It is then no longer created as a separate device in Home Assistant.',
   'bring.noBlock': 'No suitable block found', 'bring.noBlockText': 'Add for example a switch in Loxone Config, enable it for the visualisation and your user, and save it to the Miniserver. It will then appear here. Or use the template.',
   'bring.textOnlyDirect': 'Texts only work with "Connect directly"', 'bring.inOut': 'Status and control', 'bring.in': 'Status only', 'bring.out': 'Control only',
+  'bring.confirmBlock': 'I want this device to control the gate, door, lock or alarm system in Loxone.',
   'bring.confirm': 'I want this device to be operable from Loxone.',
 
   'check.title': 'Check {name}', 'check.tryXml': 'Now switch the device once in Home Assistant and once in Loxone. This page updates by itself.',
