@@ -572,6 +572,7 @@ export class Actions {
     if (typeof x.templateKey === 'string' && /^[A-Za-z0-9_-]{32}$/.test(x.templateKey)) b.stores.secrets.data.urlToken = x.templateKey;
     b.save();
     b.saveSecrets();
+    if (x.app === 'loxone2mqtt') b.publisher.renamed(Object.keys(c.selected));
     b.describeHa();
     b.applySettings();
     log.info('Settings restored from a backup');

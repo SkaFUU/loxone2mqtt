@@ -3,7 +3,7 @@
 ## 0.3.0
 
 - The project is now called LoxOnMQTT, before it was Loxone2MQTT. For Home Assistant this is a new app: download a backup in the settings of the old one, remove the old app, install the new one and restore the backup there. The passwords have to be entered again
-- Backups of Loxone2MQTT can still be restored
+- Backups of Loxone2MQTT can still be restored. The devices of the old app are then removed from Home Assistant, so nothing appears twice. Names or rooms that were changed in Home Assistant have to be set again
 
 ## 0.2.1
 

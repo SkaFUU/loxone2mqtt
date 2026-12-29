@@ -56,8 +56,7 @@ export class Publisher {
     this.flushSoon();
   }
 
-  private configs(d: PublishedDevice): [string, string][] {
-    const { base, prefix } = this.o.topics();
+  private configs(d: PublishedDevice, { base, prefix } = this.o.topics()): [string, string][] {
     const uid = slug(d.uuid);
     return d.dev.entities.map((e) => {
       const id = `loxonmqtt_${uid}${e.key ? `_${slug(e.key)}` : ''}`;
@@ -70,9 +69,25 @@ export class Publisher {
     });
   }
 
-  private states(d: PublishedDevice): [string, string | null][] {
-    const base = `${this.o.topics().base}/d/${slug(d.uuid)}`;
+  private states(d: PublishedDevice, at = this.o.topics().base): [string, string | null][] {
+    const base = `${at}/d/${slug(d.uuid)}`;
     return Object.entries(d.dev.states).map(([n, f]) => [`${base}/${n}`, f()]);
+  }
+
+  /** Settings of Loxone2MQTT were restored: its devices would stay in Home Assistant next to the new ones. */
+  renamed(uuids: string[]): void {
+    this.remember(this.o.store.data.topics, { ...this.o.topics(), uuids });
+  }
+  /** Blocks whose old topics are not known yet; that needs the program of the Miniserver. */
+  get oldBlocks(): string[] { return this.o.store.data.renamed?.uuids ?? []; }
+  /** From now on the old topics count as our own, so the next sync removes what is not needed. */
+  takeOver(devices: PublishedDevice[]): void {
+    const { topics, renamed } = this.o.store.data;
+    if (!renamed) return;
+    const old = devices.flatMap((d) => [
+      ...this.configs(d, renamed).map(([t]) => t.replace('/loxonmqtt_', '/loxone2mqtt_')), ...this.states(d, renamed.base).map(([t]) => t),
+    ]);
+    this.remember([...new Set([...topics, ...old])], null);
   }
 
   /** The complete list of devices; whatever is not in it any more is removed from the broker. */
@@ -96,8 +111,8 @@ export class Publisher {
     this.flushSoon();
   }
 
-  private remember(topics: string[]): void {
-    this.o.store.data = { topics };
+  private remember(topics: string[], renamed: Published['renamed'] | null = this.o.store.data.renamed): void {
+    this.o.store.data = { topics, ...(renamed ? { renamed } : {}) };
     // Without a writable folder the devices still work, only the memory for cleaning up is missing.
     try { this.o.store.save(); } catch (e) { log.warn(`The list of topics was not saved: ${errText(e)}`); }
   }

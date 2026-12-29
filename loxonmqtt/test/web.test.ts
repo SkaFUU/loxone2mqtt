@@ -219,9 +219,70 @@ describe('interface of the web UI', () => {
     assert.ok(w.bridge.cfg.selected[U.lamp]);
     assert.equal(w.bridge.cfg.links[SOCKET]!.points.on!.key, key);
     await until('running again', () => w.bridge.lox.online && !!w.entity(U.lamp));
-    // The project was called Loxone2MQTT before 0.3.0.
-    assert.ok((await post(h, 'backup/restore', { text: JSON.stringify({ ...JSON.parse(text), app: 'loxone2mqtt' }) })).ok);
-    assert.ok(!(await post(h, 'backup/restore', { text: JSON.stringify({ ...JSON.parse(text), app: 'other' }) })).ok);
+   assert.ok(!(await post(h, 'backup/restore', { text: JSON.stringify({ ...JSON.parse(text), app: 'other' }) })).ok);
+  });
+});
+
+describe('moving from Loxone2MQTT, the name before 0.3.0', () => {
+  const BLOCKS = [U.lamp, U.socket];
+  /** A new installation, with everything the old app has left behind on the broker and in Home Assistant. */
+  const moved = async (): Promise<{ w: World; text: string; before: string[] }> => {
+    const w = await World.create();
+    await w.do('settings/save', { mqtt: { baseTopic: 'loxone2mqtt' } });
+    await w.add(...BLOCKS.map((u) => LOX + u));
+    await until('devices', () => BLOCKS.every((u) => !!w.entity(u)) && w.broker.retained.has('loxone2mqtt/miniserver/status'));
+    const backup = await w.do<{ config: object }>('backup/get');
+    await w.bridge.close();
+    const left = [...w.broker.retained].filter(([t]) => /^(homeassistant\/.*\/config|loxone2mqtt\/.*)$/.test(t));
+    for (const [t] of left) await w.broker.publish(t, '', true);
+    await until('empty', () => !w.broker.configs().length && BLOCKS.every((u) => !w.entity(u)));
+    for (const [t, v] of left) await w.broker.publish(t.replace('/loxonmqtt_', '/loxone2mqtt_'), t.endsWith('/config') ? v.replaceAll('loxonmqtt_', 'loxone2mqtt_') : v, true);
+    const old = () => [...w.ha.entities].filter(([, e]) => e.unique_id.startsWith('loxone2mqtt_')).map(([id]) => id).sort();
+    await until('old devices', () => old().length === left.filter(([t]) => t.endsWith('/config')).length);
+    const before = old();
+    fs.rmSync(path.join(w.dir, 'published.json'), { force: true });
+    const cfg = JSON.parse(fs.readFileSync(path.join(w.dir, 'config.json'), 'utf8')) as { selected: object; mqtt: { baseTopic: string } };
+    cfg.selected = {};
+    cfg.mqtt.baseTopic = 'loxonmqtt';
+    for (const f of fs.readdirSync(w.dir)) if (/^config/.test(f)) fs.writeFileSync(path.join(w.dir, f), JSON.stringify(cfg));
+    return { w, text: JSON.stringify({ ...backup, app: 'loxone2mqtt' }), before };
+  };
+  const mine = (w: World) => [...w.ha.entities].filter(([, e]) => /^(loxonmqtt|loxone2mqtt)_/.test(e.unique_id));
+
+  test('[A1.3] the restored devices replace the old ones and work', async () => {
+    const { w, text, before } = await moved();
+    try {
+      await w.boot();
+      assert.deepEqual(mine(w).map(([id]) => id).sort(), before, 'nothing is touched before the backup is restored');
+      await w.do('backup/restore', { text });
+      await until('new devices', () => BLOCKS.every((u) => !!w.entity(u)) && !w.broker.configs().some((t) => t.includes('loxone2mqtt_')));
+      await w.calm();
+      assert.deepEqual(mine(w).map(([id]) => id).sort(), before, 'the same names, nothing twice');
+      assert.ok(mine(w).every(([, e]) => e.unique_id.startsWith('loxonmqtt_') && e.state !== 'unavailable'));
+      assert.equal(w.bridge.stores.published.data.renamed, undefined);
+      await w.drop(...BLOCKS.map((u) => LOX + u));
+      await until('all gone', () => !mine(w).length && !w.broker.configs().length);
+      assert.deepEqual([...w.broker.retained.keys()].filter((t) => t.includes('/d/')), []);
+    } finally { await w.close(); }
+  });
+
+  test('[A1.3] a restart and a block that is deselected before the Miniserver answers leave nothing behind', async () => {
+    const { w, text } = await moved();
+    try {
+      await w.sim.stop();
+      await w.boot(false);
+      await until('broker', () => w.bridge.mqtt.health.state === 'ok');
+      await w.do('backup/restore', { text });
+      delete w.bridge.cfg.selected[U.lamp];
+      w.bridge.selectionChanged();
+      await w.bridge.close();
+      await w.sim.start();
+      await w.boot(false);
+      await until('new device', () => !!w.entity(U.socket) && !w.broker.configs().some((t) => t.includes('loxone2mqtt_')));
+      await w.calm();
+      assert.ok(mine(w).every(([, e]) => e.unique_id.startsWith('loxonmqtt_')));
+      assert.equal(w.entity(U.lamp), undefined);
+    } finally { await w.close(); }
   });
 });
 

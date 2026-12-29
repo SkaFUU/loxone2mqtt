@@ -575,10 +575,17 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
     const chosen = Object.keys(this.cfg.selected);
     // An empty program is far more likely a hiccup or a missing right than a wish to delete everything.
     if (!s.controls.length && chosen.length) { log.warn('The Miniserver reports no blocks at all; the devices in Home Assistant stay as they are'); return; }
-    this.publisher.sync(chosen.flatMap((uuid) => {
+    const devices = (uuids: string[]) => uuids.flatMap((uuid) => {
       const c = s.byUuid.get(uuid), dev = this.loxDevices.get(uuid);
-      return c && dev && dev.supported && !this.linkedBlocks.has(uuid) ? [{ uuid, name: c.name, room: c.room, type: c.type, dev }] : [];
-    }));
+      return c && dev?.supported ? [{ uuid, name: c.name, room: c.room, type: c.type, dev }] : [];
+    });
+    const old = this.publisher.oldBlocks;
+    if (old.length) {
+      // Some blocks are only described completely with their first values. Without them old entities would be missed.
+      if (!this.lox.online || this.settleTimer) return;
+      this.publisher.takeOver(devices(old));
+    }
+    this.publisher.sync(devices(chosen.filter((uuid) => !this.linkedBlocks.has(uuid))));
   }
 
   /** After the selection or a link was changed. */

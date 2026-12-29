@@ -58,7 +58,8 @@ export interface Config {
 }
 
 export interface Secrets { loxonePassword: string; mqttPassword: string; haToken: string; urlToken: string }
-export interface Published { topics: string[] }
+/** `renamed`: blocks that Loxone2MQTT, the name before 0.3.0, had published; their old topics still have to be removed. */
+export interface Published { topics: string[]; renamed?: { base: string; prefix: string; uuids: string[] } }
 
 type Raw = Record<string, unknown>;
 const isObj = (v: unknown): v is Raw => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -163,7 +164,10 @@ export class Stores {
     for (const k of ['loxonePassword', 'mqttPassword', 'haToken', 'urlToken'] as const) s[k] = str(s[k], '', 5000);
     if (!/^[A-Za-z0-9_-]{32}$/.test(s.urlToken)) s.urlToken = randomBytes(24).toString('base64url');
     this.published = new JsonFile<Published>(path.join(dir, 'published.json'), { topics: [] });
-    this.published.data = { topics: list(this.published.data.topics) };
+    const p = this.published.data, old = obj(p.renamed);
+    this.published.data = {
+      topics: list(p.topics), ...(validTopic(old.base) && validTopic(old.prefix) ? { renamed: { base: old.base, prefix: old.prefix, uuids: list(old.uuids) } } : {}),
+    };
     this.hide();
   }
 
