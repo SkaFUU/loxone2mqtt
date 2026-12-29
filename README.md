@@ -19,6 +19,8 @@ Loxone2MQTT verbindet einen Loxone Miniserver und Home Assistant in beide Richtu
 
 ## Installation als Home Assistant App
 
+Neu bei Home Assistant? Die [Schritt-für-Schritt-Anleitung](ANLEITUNG.md) beginnt beim frisch installierten Home Assistant, mit Mosquitto, MQTT und dem Loxone-Benutzer.
+
 Apps (früher Add-ons) gibt es nur mit Home Assistant OS.
 
 1. Installiere unter **Einstellungen → Apps** die App **Mosquitto broker**, starte sie und richte die Integration **MQTT** ein.
