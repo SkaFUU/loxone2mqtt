@@ -8,7 +8,7 @@ Loxone2MQTT connects a Loxone Miniserver and Home Assistant in both directions. 
 - **Home Assistant → Loxone:** selected devices are connected directly to an existing block, or reach Loxone Config as a ready-made template.
 - **Your own inputs and outputs:** create them in the user interface and link them to a Home Assistant device, one of its attributes or an MQTT topic.
 
-> **Status:** version 0.2.1 has only been tested against a simulated Miniserver. The Docker image builds and starts on amd64 and aarch64. As an app in Home Assistant 2026.12.3, version 0.1.0 started and connected to MQTT and Home Assistant by itself. Nobody has tried it on a real Miniserver or in Loxone Config yet. Follow the [checklist](CHECKLIST.md) (in German) the first time.
+> **Status:** Loxone2MQTT is still young and has only been tested against a simulated Miniserver so far, not a real one. Back up your Loxone program and Home Assistant first, and start with something harmless such as a lamp.
 
 ## What you need
 
@@ -105,6 +105,8 @@ The **overview** shows which connection is missing and what to do. The **log** i
 | Commands do not arrive through the template | Check the address in the virtual output. It must point to the machine running Loxone2MQTT, port 8098. |
 | Port 8098 is already in use | Release another port under **Network** of the app or in Docker, for example `9098:8098`. Enter the same port in the advanced part of the template settings and create the templates again. |
 | The address of the app is unknown | Enter it in the advanced part of the template settings. With Docker this is usually necessary. |
+
+None of this helps? [Report the problem on GitHub](https://github.com/SkaFUU/loxone2mqtt/issues/new/choose). Remove names, addresses and passwords from pictures and log first, because anybody can read them there.
 
 ## Development
 

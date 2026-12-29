@@ -63,7 +63,7 @@ Ergänzend gelten [DECISIONS.md](../DECISIONS.md) (Entscheidungen) und [LESSONS.
 
 ## Offene Punkte
 
-- **O1** Der Test am echten Miniserver und in Loxone Config steht aus, Ablauf in [CHECKLIST.md](../CHECKLIST.md). Bis dahin sind A1.1, A2.1, A2.3, A4.1 und A4.2 nur am nachgebauten Miniserver geprüft.
+- **O1** Der Test am echten Miniserver und in Loxone Config steht aus, Ablauf in [TESTPLAN.md](TESTPLAN.md). Bis dahin sind A1.1, A2.1, A2.3, A4.1 und A4.2 nur am nachgebauten Miniserver geprüft.
 - **O2** Es fehlen: Generation und Firmware des Miniservers, eine echte `LoxAPP3.json` und eine in Loxone Config gespeicherte Vorlage zum Vergleich. Vor dem Einchecken sind private Angaben zu entfernen.
 - **O3** Die Menünamen von Loxone Config in der Oberfläche sind nicht bestätigt.
 - **O12** Der Healthcheck mit geändertem `UI_PORT` ist nur am Code geprüft, nicht in einem laufenden Container.

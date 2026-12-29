@@ -8,7 +8,7 @@ Loxone2MQTT verbindet einen Loxone Miniserver und Home Assistant in beide Richtu
 - **Home Assistant → Loxone:** Ausgewählte Geräte werden direkt mit einem vorhandenen Baustein verbunden oder kommen als fertige Vorlage nach Loxone Config.
 - **Eigene Ein- und Ausgänge:** Du legst sie in der Oberfläche an und verknüpfst sie mit einem Home-Assistant-Gerät, einem seiner Attribute oder einem MQTT-Thema.
 
-> **Stand:** Version 0.2.1 ist nur gegen einen nachgebauten Miniserver getestet. Das Docker-Image baut und startet auf amd64 und aarch64. Als App in Home Assistant 2026.12.3 startete Version 0.1.0 und verband sich von selbst mit MQTT und Home Assistant. An einem echten Miniserver und in Loxone Config hat sie noch niemand ausprobiert. Geh beim ersten Mal nach der [Checkliste](CHECKLIST.md) vor.
+> **Stand:** Loxone2MQTT ist noch jung und bisher nur an einem nachgebauten Miniserver getestet, nicht an einem echten. Sichere vorher dein Loxone-Programm und Home Assistant und fang mit etwas Harmlosem an, zum Beispiel einer Lampe.
 
 ## Was du brauchst
 
@@ -107,6 +107,8 @@ Die **Übersicht** zeigt, welche Verbindung fehlt und was zu tun ist. Mehr steht
 | Befehle kommen über die Vorlage nicht an | Prüfe die Adresse im virtuellen Ausgang. Sie muss auf den Rechner mit Loxone2MQTT zeigen, Port 8098. |
 | Der Port 8098 ist schon belegt | Gib bei der App unter **Netzwerk** oder bei Docker einen anderen Port frei, zum Beispiel `9098:8098`. Trage denselben Port in den Einstellungen unter **Vorlagen für Loxone Config → Erweitert** ein und erstelle die Vorlagen neu. |
 | Die Adresse der App ist unbekannt | Trage sie in den Einstellungen unter **Vorlagen für Loxone Config → Erweitert** ein. Bei Docker ist das meist nötig. |
+
+Nichts davon hilft? [Melde den Fehler auf GitHub](https://github.com/SkaFUU/loxone2mqtt/issues/new/choose). Entferne vorher Namen, Adressen und Passwörter aus Bildern und Protokoll, denn dort kann jeder mitlesen.
 
 ## Entwicklung
 

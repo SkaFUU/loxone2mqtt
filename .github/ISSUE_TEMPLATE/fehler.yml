@@ -1,0 +1,33 @@
+name: Fehler melden / Report a problem
+description: Etwas funktioniert nicht / Something does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Hier kann jeder mitlesen. Entferne Namen, Adressen und Passwörter aus Bildern und Protokoll.
+        Anybody can read this. Remove names, addresses and passwords from pictures and log.
+  - type: input
+    id: version
+    attributes:
+      label: Version von Loxone2MQTT / Loxone2MQTT version
+      placeholder: "0.2.1"
+    validations:
+      required: true
+  - type: input
+    id: miniserver
+    attributes:
+      label: Miniserver und Firmware / Miniserver and firmware
+      description: Steht nach „Verbindung testen“ da. / Shown after testing the connection.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Was ist passiert, und was hast du erwartet? / What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Protokoll / Log
+      description: Aus Einstellungen → Protokoll / From the log in the settings
+      render: text

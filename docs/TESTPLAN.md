@@ -1,4 +1,4 @@
-# Checkliste für den Test am echten Miniserver
+# Interner Testplan für den echten Miniserver
 
 Hier steht, was bisher nur am nachgebauten Miniserver geprüft ist. Geh von oben nach unten vor. Klappt ein Punkt nicht, notiere die Nummer, was du gesehen hast und die Zeilen aus dem Protokoll (Einstellungen → Protokoll).
 

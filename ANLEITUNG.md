@@ -2,7 +2,7 @@
 
 Diese Anleitung beginnt bei einem frisch installierten Home Assistant und endet mit Geräten, die du von beiden Seiten bedienen kannst.
 
-> **Bitte zuerst lesen:** Loxone2MQTT 0.2.1 ist eine frühe Testversion. Installation und Start in Home Assistant sind mit Version 0.1.0 geprüft (Home Assistant 2026.12.3), das Zusammenspiel mit Loxone aber nur an einem nachgebauten Miniserver. Mit einem echten bist du einer der Ersten. Teste deshalb zuerst mit den harmlosen Testschaltern aus dieser Anleitung und lass Türen, Tore, Schlösser und Alarmanlage vorerst weg.
+> **Bitte zuerst lesen:** Loxone2MQTT 0.2.1 ist eine frühe Testversion. Installation und Start in Home Assistant sind mit Version 0.1.0 geprüft (Home Assistant 2026.12.3), das Zusammenspiel mit Loxone aber nur an einem nachgebauten Miniserver. Teste deshalb zuerst mit den harmlosen Testschaltern aus dieser Anleitung und lass Türen, Tore, Schlösser und Alarmanlage vorerst weg.
 
 **So hängt alles zusammen:** Loxone2MQTT läuft in Home Assistant und spricht über das Netzwerk mit dem Miniserver. Seine Geräte meldet es über MQTT an Home Assistant. MQTT ist ein Nachrichtendienst, die Zentrale dafür heißt **Mosquitto**.
 
@@ -212,13 +212,11 @@ Gibt es eine neue Version, zeigt Home Assistant sie unter **Einstellungen** an. 
 
 ## Rückmeldung
 
-Weil das die erste Version ist, hilft jede Rückmeldung, auch wenn alles klappt:
+Klappt etwas nicht, [melde es auf GitHub](https://github.com/SkaFUU/loxone2mqtt/issues/new/choose). Dafür brauchst du dort ein kostenloses Konto. Hilfreich sind:
 
 - Modell und Firmware des Miniservers (steht nach **Verbindung testen** da) und die Version von Loxone Config
 - bei welchem Schritt es gehakt hat, am besten mit Bildschirmfoto
 - Menüs, die bei dir anders heißen als hier
 - die Zeilen aus **Einstellungen → Protokoll** in Loxone2MQTT
 
-Schick das direkt an die Person, von der du diese Anleitung hast, und nicht öffentlich auf GitHub. Bildschirmfotos und Protokoll können Namen von Räumen und Geräten aus deinem Haus enthalten. Passwörter schickst du nie mit.
-
-Wer gründlich testen will, findet alle Punkte in der [Checkliste](CHECKLIST.md).
+Auf GitHub kann jeder mitlesen. Bildschirmfotos und Protokoll können Namen von Räumen und Geräten sowie Adressen aus deinem Netzwerk enthalten, mach sie vorher unkenntlich. Passwörter gehören nie hinein.

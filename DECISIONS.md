@@ -30,7 +30,7 @@ Decisions taken without asking, newest topics at the end. Each can be changed la
 22. **Keys survive deselecting**, so templates already imported work again later. An own input that changes its type gets a new key.
 23. **The backup from the settings page contains the template key but no passwords.** Without the key, imported templates would stop working.
 24. **Every press of a button counts**, with at most 10 waiting.
-25. **The README exists in German and English**, the checklist for the real Miniserver only in German.
+25. **The README exists in German and English**, the internal test plan for the real Miniserver (`docs/TESTPLAN.md`) only in German.
 26. **An own input or output is confirmed again when an edit lets it operate a door, gate, lock or alarm system.** The server refuses the edit without the confirmation and saves nothing. Its own name counts too, not only its target. Points that only display something need no confirmation, unless they are directly connected to such a block of the Miniserver (29).
 27. **Stored passwords and tokens only go to the address they were entered for.** Another address, port or protocol needs them again, for the connection test, for saving and after restoring a backup.
 28. **A protected push button cannot be selected.** Protected blocks are only displayed, and a push button has nothing to display.

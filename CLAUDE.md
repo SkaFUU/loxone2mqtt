@@ -4,7 +4,7 @@ Home-Assistant-App (auch als Docker-Container), die einen Loxone Miniserver und 
 
 - Anforderungen und offene Punkte: `docs/ANFORDERUNGEN.md`
 - Entscheidungen: `DECISIONS.md`, bekannte Fehlerquellen mit Testnummern: `LESSONS.md`
-- Test am echten Miniserver: `CHECKLIST.md`
+- Test am echten Miniserver: `docs/TESTPLAN.md`
 
 ## Befehle
 
