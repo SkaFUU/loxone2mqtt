@@ -16,7 +16,7 @@ Im Ordner `loxonmqtt`: `npm ci`, `npm run typecheck`, `npm test`, `npm run build
 - Das Repository ist öffentlich: keine Passwörter, echten Adressen oder privaten Angaben.
 - Keinen Code, keine Texte und keine Gestaltung aus anderen Projekten übernehmen.
 - Nie behaupten, dass etwas am echten Miniserver oder in Loxone Config funktioniert, solange es dort niemand getestet hat.
-- Home Assistant bietet ein Update nur an, wenn `version` in `loxonmqtt/config.yaml` steigt.
+- Home Assistant bietet ein Update nur an, wenn `version` in `loxonmqtt/config.yaml` steigt. Neue Version zuerst nach `release` pushen (veröffentlicht das Image), erst wenn das Image ladbar ist nach `main`.
 
 ## Arbeitsweise
 

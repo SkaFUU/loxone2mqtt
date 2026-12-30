@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- Home Assistant now downloads the finished app instead of building it, which makes installing and updating faster. The app itself has not changed
+
 ## 0.3.0
 
 - The project is now called LoxOnMQTT, before it was Loxone2MQTT. For Home Assistant this is a new app: download a backup in the settings of the old one, remove the old app, install the new one, go through its setup with the same Miniserver address and user, and restore the backup in its settings before selecting any devices. The backup contains no passwords

@@ -27,7 +27,7 @@ Die App ändert nie etwas am Programm des Miniservers.
 - Türen, Tore, Schlösser und Alarmanlagen musst du einzeln bestätigen.
 - Port 8098 wird nur für Vorlagen gebraucht. Dort kommen die Befehle vom Miniserver an. Änderst du ihn, stelle ihn unter **Netzwerk** und in den Einstellungen der App gleich ein und erstelle die Vorlagen neu.
 - Alle Einstellungen sind in der Sicherung von Home Assistant enthalten.
-- Version 0.3.0 ist nur gegen einen nachgebauten Miniserver getestet.
+- Version 0.3.1 ist nur gegen einen nachgebauten Miniserver getestet.
 
 ## English
 
@@ -54,4 +54,4 @@ The app never changes the program on the Miniserver.
 - Doors, gates, locks and alarm systems must be confirmed one by one.
 - Port 8098 is only needed for templates. Commands from the Miniserver arrive there. If you change it, set the same port under **Network** and in the settings of the app, then create the templates again.
 - All settings are part of the Home Assistant backup.
-- Version 0.3.0 has only been tested against a simulated Miniserver.
+- Version 0.3.1 has only been tested against a simulated Miniserver.

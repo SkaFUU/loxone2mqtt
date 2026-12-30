@@ -45,7 +45,7 @@ Apps (früher Add-ons) gibt es nur mit Home Assistant OS.
    [![Repository in Home Assistant hinzufügen](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FSkaFUU%2Floxonmqtt)
 
    Oder öffne den App-Store, wähle oben rechts im Menü **Repositorys** und füge `https://github.com/SkaFUU/loxonmqtt` hinzu.
-3. Installiere **LoxOnMQTT** aus dem App-Store. Home Assistant baut die App dabei selbst, das kann auf einem Raspberry Pi einige Minuten dauern.
+3. Installiere **LoxOnMQTT** aus dem App-Store. Home Assistant lädt dabei das fertige Image von GitHub.
 4. Starte die App und schalte **In Seitenleiste anzeigen** ein.
 
 Den Zugang zu Home Assistant und MQTT holt sich die App selbst.
@@ -81,7 +81,7 @@ Du trägst dort zusätzlich den MQTT-Broker sowie Adresse und Zugriffstoken von 
 | `DATA_DIR` | Ordner für Einstellungen | `/data` |
 | `LOG_LEVEL` | `debug`, `info`, `warn` oder `error` | `info` |
 
-**Aktualisieren:** `docker compose pull` und danach `docker compose up -d`. Die Einstellungen bleiben im Ordner `data`. Willst du bei einer bestimmten Version bleiben, ersetze `latest` durch ihre Nummer, zum Beispiel `0.3.0`.
+**Aktualisieren:** `docker compose pull` und danach `docker compose up -d`. Die Einstellungen bleiben im Ordner `data`. Willst du bei einer bestimmten Version bleiben, ersetze `latest` durch ihre Nummer, zum Beispiel `0.3.1`.
 
 ## Erste Schritte
 

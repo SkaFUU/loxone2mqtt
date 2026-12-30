@@ -17,7 +17,7 @@ Decisions taken without asking, newest topics at the end. Each can be changed la
 11. **The Miniserver may use its self-signed address without certificate check** only if the user ticks it.
 12. **Entities of the `loxone` integration are not offered** for the way to Loxone, they come from there.
 13. **The repository is public** at `github.com/SkaFUU/loxonmqtt`, because Home Assistant installs apps from there. GitHub builds and starts the image on both
-    architectures after every push; Home Assistant builds its own.
+    architectures after every push.
 14. **The command port in the settings is the one the Miniserver sees.** The program always listens on `COMMAND_PORT` (8098),
     so a container can map it to any other port.
 15. **Without a Supervisor "automatic" access means manual**, since there is nobody to ask.
@@ -38,4 +38,5 @@ Decisions taken without asking, newest topics at the end. Each can be changed la
 30. **Whatever is named after a garage, a driveway or a yard counts as a gate**, unless its name says it is something else, such as a light, a socket or a pump. Lights and heating are recognised by their type. A switch called just "Garage" therefore asks once.
 31. **An attribute of an entity can be the source of an own input, but only towards Loxone**, because Home Assistant has no general way to set an attribute. Only single values of supported kinds of devices are offered, no lists and nothing whose name suggests a password or token. Type and unit are suggestions, since Home Assistant describes neither. The weather is a device of its own, as everybody needs the same few attributes of it.
 32. **The project is called LoxOnMQTT since 0.3.0**, because an older, unrelated project is already named loxone2mqtt. Folder, slug, topics and identifiers changed with it, which was cheap as long as nobody used it on a real Miniserver. Backups under the old name can still be restored. Restoring one also removes the discovery topics of the old app, otherwise every device would exist twice.
-33. **The Docker image is published once per version**, by the same workflow that tests it, and it is the tested image itself, not a second build. Changes without a new version stay unpublished, just as Home Assistant offers no update for them. Home Assistant still builds the app itself.
+33. **The Docker image is published once per version**, by the same workflow that tests it, and it is the tested image itself, not a second build. Changes without a new version stay unpublished, just as Home Assistant offers no update for them.
+34. **Home Assistant downloads the published image since 0.3.1** instead of building the app. A new version is therefore pushed to the branch `release` first, which publishes the image, and to `main` only after that. The other way round, Home Assistant would offer an update that cannot be downloaded yet.

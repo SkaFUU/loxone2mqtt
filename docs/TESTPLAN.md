@@ -12,7 +12,7 @@ Hier steht, was bisher nur am nachgebauten Miniserver geprüft ist. Geh von oben
 
 ## 1 Installation
 
-- [ ] 1.1 App: Sie lässt sich bauen, startet und erscheint in der Seitenleiste.
+- [ ] 1.1 App: Sie lässt sich installieren, startet und erscheint in der Seitenleiste.
 - [ ] 1.2 Docker: Das Image `ghcr.io/skafuu/loxonmqtt` lässt sich laden und die Oberfläche öffnet sich mit Passwort.
 - [ ] 1.3 App: MQTT und Home Assistant sind ohne Eingabe verbunden.
 

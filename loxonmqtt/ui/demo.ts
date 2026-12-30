@@ -76,7 +76,7 @@ export function demoApi(kind: string): Api {
     const news = count((i) => i.isNew);
     const open = exports.find((e) => !e.confirmed);
     return {
-      version: '0.3.0', mode: 'app', setupDone, settings, exports, hostCandidates: ['192.168.1.20'], demo: true,
+      version: '0.3.1', mode: 'app', setupDone, settings, exports, hostCandidates: ['192.168.1.20'], demo: true,
       health: {
         loxone: down ? { state: 'error', msg: { code: 'lox.badLogin' } } : { state: 'ok', detail: 'Haus Muster' },
         bridge: { state: 'ok' }, mqtt: { state: 'ok' }, ha: { state: 'ok', detail: '2026.12' },

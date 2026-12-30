@@ -2,7 +2,7 @@
 
 Diese Anleitung beginnt bei einem frisch installierten Home Assistant und endet mit Geräten, die du von beiden Seiten bedienen kannst.
 
-> **Bitte zuerst lesen:** LoxOnMQTT 0.3.0 ist eine frühe Testversion. Installation und Start in Home Assistant sind mit Version 0.1.0 geprüft (Home Assistant 2026.12.3), das Zusammenspiel mit Loxone aber nur an einem nachgebauten Miniserver. Teste deshalb zuerst mit den harmlosen Testschaltern aus dieser Anleitung und lass Türen, Tore, Schlösser und Alarmanlage vorerst weg.
+> **Bitte zuerst lesen:** LoxOnMQTT 0.3.1 ist eine frühe Testversion. Installation und Start in Home Assistant sind mit Version 0.1.0 geprüft (Home Assistant 2026.12.3), das Zusammenspiel mit Loxone aber nur an einem nachgebauten Miniserver. Teste deshalb zuerst mit den harmlosen Testschaltern aus dieser Anleitung und lass Türen, Tore, Schlösser und Alarmanlage vorerst weg.
 
 **So hängt alles zusammen:** LoxOnMQTT läuft in Home Assistant und spricht über das Netzwerk mit dem Miniserver. Seine Geräte meldet es über MQTT an Home Assistant. MQTT ist ein Nachrichtendienst, die Zentrale dafür heißt **Mosquitto**.
 
@@ -103,7 +103,7 @@ Alles hier machst du in **Loxone Config**.
    [![Repository in Home Assistant hinzufügen](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FSkaFUU%2Floxonmqtt)
 
 4. Schließe das Fenster und suche **LoxOnMQTT**. Fehlt es, wähle im selben Menü **Nach Updates suchen** und lade die Seite neu.
-5. Wähle **Installieren**. Home Assistant baut die App dabei selbst. Auf einem Raspberry Pi kann das einige Minuten dauern, lass die Seite so lange offen.
+5. Wähle **Installieren**. Home Assistant lädt dabei das fertige Image von GitHub. Lass die Seite offen, bis es fertig ist.
 6. Schalte **In Seitenleiste anzeigen** und **Watchdog** ein und wähle **Starten**.
 
 **Geschafft, wenn** links in der Seitenleiste **LoxOnMQTT** steht und sich beim Anklicken die Einrichtung öffnet.
