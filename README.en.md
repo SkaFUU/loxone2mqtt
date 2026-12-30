@@ -1,6 +1,20 @@
-# LoxOnMQTT
+<p align="center"><img src="loxonmqtt/ui/logo.svg" width="112" alt="LoxOnMQTT logo"></p>
 
-[Deutsche Version](README.md)
+<h1 align="center">LoxOnMQTT</h1>
+
+<p align="center"><b>Loxone and Home Assistant, connected in both directions</b></p>
+
+<p align="center">
+  <a href="https://github.com/SkaFUU/loxonmqtt/actions/workflows/check.yml"><img src="https://github.com/SkaFUU/loxonmqtt/actions/workflows/check.yml/badge.svg?branch=main" alt="Tests"></a>
+  <a href="https://github.com/SkaFUU/loxonmqtt/pkgs/container/loxonmqtt"><img src="https://img.shields.io/badge/Docker-amd64%20%7C%20aarch64-0b4f5e" alt="Docker image for amd64 and aarch64"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0b4f5e" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <a href="https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FSkaFUU%2Floxonmqtt"><img src="https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg" alt="Add the repository to Home Assistant"></a>
+</p>
+
+<p align="center"><a href="#installation-as-a-home-assistant-app">Home Assistant app</a> · <a href="#installation-with-docker">Docker</a> · <a href="README.md">Deutsch</a></p>
 
 LoxOnMQTT connects a Loxone Miniserver and Home Assistant in both directions. What you tick appears on the other side and can be operated there. Everything else stays where it is.
 
@@ -9,6 +23,8 @@ LoxOnMQTT connects a Loxone Miniserver and Home Assistant in both directions. Wh
 - **Your own inputs and outputs:** create them in the user interface and link them to a Home Assistant device, one of its attributes or an MQTT topic.
 
 > **Status:** LoxOnMQTT is still young and has only been tested against a simulated Miniserver so far, not a real one. Back up your Loxone program and Home Assistant first, and start with something harmless such as a lamp.
+
+![List of devices in LoxOnMQTT](docs/devices.png)
 
 ## What you need
 
@@ -22,7 +38,11 @@ LoxOnMQTT connects a Loxone Miniserver and Home Assistant in both directions. Wh
 Apps (formerly add-ons) are only available with Home Assistant OS.
 
 1. Under **Settings → Apps**, install the **Mosquitto broker** app, start it and set up the **MQTT** integration.
-2. Open the app store, choose **Repositories** in the menu at the top right and add this address: `https://github.com/SkaFUU/loxonmqtt`. Or use the link [Add repository](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FSkaFUU%2Floxonmqtt).
+2. Click this button and confirm in Home Assistant that you want to add the repository:
+
+   [![Add the repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FSkaFUU%2Floxonmqtt)
+
+   Or open the app store, choose **Repositories** in the menu at the top right and add `https://github.com/SkaFUU/loxonmqtt`.
 3. Install **LoxOnMQTT** from the app store. Home Assistant builds the app itself, which can take several minutes on a Raspberry Pi.
 4. Start the app and switch on **Show in sidebar**.
 
@@ -30,17 +50,13 @@ The app gets its access to Home Assistant and MQTT by itself.
 
 ## Installation with Docker
 
-In the folder `loxonmqtt` that contains the `Dockerfile`:
-
-```sh
-docker build -t loxonmqtt .
-```
+The ready-made image for amd64 and aarch64 is on GitHub under [Packages](https://github.com/SkaFUU/loxonmqtt/pkgs/container/loxonmqtt). Create this file in a new folder:
 
 ```yaml
 # compose.yaml
 services:
   loxonmqtt:
-    image: loxonmqtt
+    image: ghcr.io/skafuu/loxonmqtt:latest
     restart: unless-stopped
     ports:
       - "8099:8099"   # user interface
@@ -62,6 +78,8 @@ There you also enter the MQTT broker and the address and access token of Home As
 | `COMMAND_PORT` | Port for commands from the Miniserver inside the container | `8098` |
 | `DATA_DIR` | Folder for the settings | `/data` |
 | `LOG_LEVEL` | `debug`, `info`, `warn` or `error` | `info` |
+
+**Updating:** `docker compose pull`, then `docker compose up -d`. The settings stay in the `data` folder. To stay on a certain version, replace `latest` with its number, for example `0.3.0`.
 
 ## First steps
 

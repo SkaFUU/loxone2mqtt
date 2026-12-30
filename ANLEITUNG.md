@@ -98,6 +98,10 @@ Alles hier machst du in **Loxone Config**.
    https://github.com/SkaFUU/loxonmqtt
    ```
 
+   Statt der Schritte 1 bis 3 kannst du auch auf diesen Knopf klicken und das Hinzufügen in Home Assistant bestätigen:
+
+   [![Repository in Home Assistant hinzufügen](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FSkaFUU%2Floxonmqtt)
+
 4. Schließe das Fenster und suche **LoxOnMQTT**. Fehlt es, wähle im selben Menü **Nach Updates suchen** und lade die Seite neu.
 5. Wähle **Installieren**. Home Assistant baut die App dabei selbst. Auf einem Raspberry Pi kann das einige Minuten dauern, lass die Seite so lange offen.
 6. Schalte **In Seitenleiste anzeigen** und **Watchdog** ein und wähle **Starten**.

@@ -60,6 +60,8 @@ Ergänzend gelten [DECISIONS.md](../DECISIONS.md) (Entscheidungen) und [LESSONS.
 - **A7.3** `ANLEITUNG.md` führt vom frisch installierten Home Assistant bis zur funktionierenden Verbindung, samt Mosquitto, MQTT und Loxone-Benutzer.
 - **A7.4** Nichts in Dokumentation oder Oberfläche behauptet, dass etwas am echten Miniserver oder in Loxone Config funktioniert, solange es dort niemand getestet hat.
 - **A7.5** Code, Texte und Gestaltung sind eigenständig und nicht aus anderen Projekten übernommen.
+- **A7.6** Das Image für amd64 und aarch64 liegt öffentlich unter `ghcr.io/skafuu/loxonmqtt` und lässt sich ohne Anmeldung laden. GitHub veröffentlicht es bei jeder neuen Version aus `config.yaml` selbst, mit Versionsnummer und `latest`, aber nur von `main` und nur nach bestandenen Tests. Eine veröffentlichte Version wird nicht überschrieben.
+- **A7.7** In beiden README und in `ANLEITUNG.md` öffnet ein Knopf Home Assistant und fügt das Repository nach einer Bestätigung hinzu.
 
 ## Offene Punkte
 

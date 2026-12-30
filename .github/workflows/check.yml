@@ -36,3 +36,59 @@ jobs:
           curl -fs http://127.0.0.1:8099/ | grep -q LoxOnMQTT
           docker stop l2m
           test "$(docker inspect -f '{{.State.ExitCode}}' l2m)" = 0
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker save loxonmqtt | gzip > image.tar.gz
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: image-${{ runner.arch }}
+          path: image.tar.gz
+          compression-level: 0
+          retention-days: 1
+  # Publishes the images tested above, once for each version in config.yaml.
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency: publish
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/skafuu/loxonmqtt
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Look for this version
+        id: version
+        run: |
+          version=$(sed -n 's/^version: "\([0-9.]*\)"\r\{0,1\}$/\1/p' loxonmqtt/config.yaml)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if answer=$(docker buildx imagetools inspect "$IMAGE:$version" 2>&1); then
+            echo "$version is already published"
+          else
+            # Any other failure must not lead to overwriting a version.
+            echo "$answer" | grep -Ei "not found|manifest unknown|name unknown|denied|403"
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.version.outputs.new
+        uses: actions/download-artifact@v4
+      - name: Publish
+        if: steps.version.outputs.new
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          for arch in X64:amd64 ARM64:arm64; do
+            docker load -i "image-${arch%:*}/image.tar.gz"
+            docker tag loxonmqtt "$IMAGE:$VERSION-${arch#*:}"
+            docker push "$IMAGE:$VERSION-${arch#*:}"
+          done
+          docker buildx imagetools create -t "$IMAGE:$VERSION" -t "$IMAGE:latest" \
+            --annotation "index:org.opencontainers.image.source=https://github.com/SkaFUU/loxonmqtt" \
+            --annotation "index:org.opencontainers.image.description=Connects a Loxone Miniserver and Home Assistant in both directions" \
+            --annotation "index:org.opencontainers.image.licenses=MIT" \
+            --annotation "index:org.opencontainers.image.version=$VERSION" \
+            "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-arm64"

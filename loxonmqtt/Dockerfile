@@ -6,6 +6,9 @@ COPY . .
 RUN npm run build
 
 FROM node:24-alpine
+LABEL org.opencontainers.image.source="https://github.com/SkaFUU/loxonmqtt" \
+      org.opencontainers.image.description="Connects a Loxone Miniserver and Home Assistant in both directions" \
+      org.opencontainers.image.licenses="MIT"
 WORKDIR /app
 ENV NODE_ENV=production DATA_DIR=/data
 COPY --from=build /build/dist ./

@@ -1,5 +1,5 @@
 // Screenshots of the draft: node scripts/shots.mjs <target folder> [name filter]
-// Uses an installed Chrome (CHROME=path) and also reports page errors and sideways scrolling.
+// Uses an installed Chrome (CHROME=path), LOCALE=en shows the English user interface, and also reports page errors and sideways scrolling.
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as http from 'node:http';
@@ -44,7 +44,7 @@ let bad = 0;
 const one = async ([name, demo, page, [w, h], scheme = 'light', act]) => {
   const file = `${name}-${w < 500 ? 'phone' : w < 700 ? 'narrow' : 'pc'}-${scheme}.png`;
   if (only && !file.includes(only)) return;
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme, locale: 'de-AT', reducedMotion: 'reduce' });
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme, locale: process.env.LOCALE ?? 'de-AT', reducedMotion: 'reduce' });
   const p = await ctx.newPage();
   p.setDefaultTimeout(5000);
   const say = (t) => { bad++; console.log(`${file}: ${t}`); };
