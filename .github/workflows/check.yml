@@ -71,7 +71,7 @@ jobs:
             echo "$version is already published"
           else
             # Any other failure must not lead to overwriting a version.
-            echo "$answer" | grep -Ei "not found|manifest unknown|name unknown|denied|403"
+            echo "$answer" | grep -Ei "not found|manifest unknown|name unknown"
             echo "new=true" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.version.outputs.new
@@ -87,8 +87,4 @@ jobs:
             docker push "$IMAGE:$VERSION-${arch#*:}"
           done
           docker buildx imagetools create -t "$IMAGE:$VERSION" -t "$IMAGE:latest" \
-            --annotation "index:org.opencontainers.image.source=https://github.com/SkaFUU/loxonmqtt" \
-            --annotation "index:org.opencontainers.image.description=Connects a Loxone Miniserver and Home Assistant in both directions" \
-            --annotation "index:org.opencontainers.image.licenses=MIT" \
-            --annotation "index:org.opencontainers.image.version=$VERSION" \
             "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-arm64"
