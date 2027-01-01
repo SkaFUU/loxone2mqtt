@@ -22,7 +22,7 @@ LoxOnMQTT connects a Loxone Miniserver and Home Assistant in both directions. Wh
 - **Home Assistant → Loxone:** selected devices are connected directly to an existing block, or reach Loxone Config as a ready-made template.
 - **Your own inputs and outputs:** create them in the user interface and link them to a Home Assistant device, one of its attributes or an MQTT topic.
 
-> **Status:** LoxOnMQTT is still young. A first user has tried it on a real Miniserver and reports that it works. The individual functions, however, have only been checked against a simulated Miniserver so far. Back up your Loxone program and Home Assistant first, and start with something harmless such as a lamp.
+> **Status:** LoxOnMQTT is still young. A first user has tried it on a real Miniserver (Gen 2, firmware 17.3.12.11) and reports that it works. The individual functions, however, have only been checked against a simulated Miniserver so far. Back up your Loxone program and Home Assistant first, and start with something harmless such as a lamp.
 
 ![List of devices in LoxOnMQTT](docs/devices.png)
 

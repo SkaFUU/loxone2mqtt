@@ -66,8 +66,8 @@ Ergänzend gelten [DECISIONS.md](../DECISIONS.md) (Entscheidungen) und [LESSONS.
 
 ## Offene Punkte
 
-- **O1** Ein erster Anwender meldet (Stand 1.1.2027), dass es an seinem echten Miniserver funktioniert, ohne Angaben zu Version, Modell, Firmware und getesteten Funktionen. Der Test nach [TESTPLAN.md](TESTPLAN.md) und der in Loxone Config stehen aus. Bis dahin sind A1.1, A2.1, A2.3, A4.1 und A4.2 nur am nachgebauten Miniserver geprüft.
-- **O2** Es fehlen: Generation und Firmware des Miniservers, eine echte `LoxAPP3.json` und eine in Loxone Config gespeicherte Vorlage zum Vergleich. Vor dem Einchecken sind private Angaben zu entfernen.
+- **O1** Ein erster Anwender meldet (Stand 1.1.2027), dass es an seinem echten Miniserver (Gen 2, Firmware 17.3.12.11) funktioniert, ohne Angaben zur Version von LoxOnMQTT und zu den getesteten Funktionen. Der Test nach [TESTPLAN.md](TESTPLAN.md) und der in Loxone Config stehen aus. Bis dahin sind A1.1, A2.1, A2.3, A4.1 und A4.2 nur am nachgebauten Miniserver geprüft.
+- **O2** Es fehlen: eine echte `LoxAPP3.json` und eine in Loxone Config gespeicherte Vorlage zum Vergleich. Vor dem Einchecken sind private Angaben zu entfernen.
 - **O3** Die Menünamen von Loxone Config in der Oberfläche sind nicht bestätigt.
 - **O12** Der Healthcheck mit geändertem `UI_PORT` ist nur am Code geprüft, nicht in einem laufenden Container.
 - **O17** Direkte Verbindung: Ignoriert ein Gerät nach schnellem Aus, Ein, Aus nur den letzten Befehl, zeigt Loxone den tatsächlichen Zustand, aber ohne Meldung. Von einem Schalten am Gerät ist das nicht zu unterscheiden.
