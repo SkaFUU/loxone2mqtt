@@ -88,3 +88,4 @@ Ergänzend gelten [DECISIONS.md](../DECISIONS.md) (Entscheidungen) und [LESSONS.
 - **O22** Der Umstieg ist nur am nachgebauten Home Assistant geprüft, nicht als App mit Supervisor.
 - **O23** Die Arten aus A2.6 und A2.7 sind nur am nachgebauten Home Assistant und Miniserver geprüft, nicht mit echten Geräten.
 - **O24** Ereignis-Entitäten (`event`, etwa Klingel oder Fernbedienungstasten) werden nur angezeigt. Sie melden einen Zeitpunkt statt eines Zustands.
+- **O25** Wird ein eigener Punkt von einem Player auf einen anderen umgestellt, übernimmt er, ob sich der alte ein- und ausschalten lässt (`actions.ts`, beim Zielwechsel fehlt `power`). Es betrifft nur Player, die ausgeschaltet keine Fähigkeiten melden: Ein Einschaltbefehl kann bis zum nächsten Einschalten abgelehnt oder vergeblich gesendet werden.
