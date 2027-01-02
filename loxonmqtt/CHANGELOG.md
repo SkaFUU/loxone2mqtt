@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- TVs, amplifiers and speakers from Home Assistant can be used in Loxone: on/off, volume, mute, playback buttons, source and what is playing. Switch the device on before you tick it, because many report less while they are off. A TV that Home Assistant cannot switch on cannot be switched on from Loxone either
+- More kinds of devices: vacuum cleaners, lawn mowers, valves, water heaters, humidifiers, sirens, remotes, automations, timers, counters, date and time, groups, persons, device trackers, zones, to-do lists, calendars, schedules, updates and the sun
+- Valves and sirens have to be confirmed one by one, like doors and locks
+- Devices that cannot be transferred, such as cameras, are now listed as "Display only" instead of missing
+
 ## 0.3.1
 
 - Home Assistant now downloads the finished app instead of building it, which makes installing and updating faster. The app itself has not changed

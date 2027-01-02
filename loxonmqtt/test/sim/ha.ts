@@ -250,7 +250,7 @@ export class SimHa {
     switch (service) {
       case 'turn_on':
         if (id.startsWith('scene.') || id.startsWith('script.')) return;
-        e.state = 'on';
+        e.state = id.startsWith('media_player.') ? 'idle' : id.startsWith('water_heater.') ? 'eco' : 'on';
         if (d.brightness_pct !== undefined) a.brightness = Math.round(Number(d.brightness_pct) * 2.55); else if (id.startsWith('light.') && !a.brightness) a.brightness = 255;
         if (d.color_temp_kelvin) a.color_temp_kelvin = d.color_temp_kelvin;
         break;
@@ -270,6 +270,30 @@ export class SimHa {
       case 'set_temperature': a.temperature = d.temperature; break;
       case 'set_hvac_mode': e.state = String(d.hvac_mode); break;
       case 'set_percentage': a.percentage = d.percentage; e.state = d.percentage ? 'on' : 'off'; break;
+      case 'volume_set': a.volume_level = d.volume_level; break;
+      case 'volume_up': a.volume_level = Number(a.volume_level) + 0.05; break;
+      case 'volume_down': a.volume_level = Number(a.volume_level) - 0.05; break;
+      case 'volume_mute': a.is_volume_muted = d.is_volume_muted; break;
+      case 'media_play': e.state = 'playing'; break;
+      case 'media_pause': e.state = 'paused'; break;
+      case 'media_stop': e.state = 'idle'; break;
+      case 'media_next_track': case 'media_previous_track': case 'locate': return;
+      case 'select_source': a.source = d.source; break;
+      case 'start': e.state = id.startsWith('timer.') ? 'active' : 'cleaning'; break;
+      case 'start_mowing': e.state = 'mowing'; break;
+      case 'pause': e.state = 'paused'; break;
+      case 'stop': case 'cancel': e.state = 'idle'; break;
+      case 'return_to_base': case 'dock': e.state = 'docked'; break;
+      case 'open_valve': e.state = 'open'; if ('current_position' in a) a.current_position = 100; break;
+      case 'close_valve': e.state = 'closed'; if ('current_position' in a) a.current_position = 0; break;
+      case 'stop_valve': return;
+      case 'set_valve_position': a.current_position = d.position; e.state = d.position ? 'open' : 'closed'; break;
+      case 'set_operation_mode': e.state = String(d.operation_mode); break;
+      case 'set_humidity': a.humidity = d.humidity; break;
+      case 'increment': e.state = String(Number(e.state) + 1); break;
+      case 'decrement': e.state = String(Number(e.state) - 1); break;
+      case 'reset': e.state = '0'; break;
+      case 'set_datetime': e.state = String(d.datetime ?? d.date ?? d.time); break;
       default: throw new Error(`simulator does not know ${service}`);
     }
     this.changed(id);

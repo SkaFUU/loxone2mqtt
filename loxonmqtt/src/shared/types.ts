@@ -4,7 +4,7 @@ export type Source = 'loxone' | 'ha' | 'own';
 
 export type Category =
   | 'switch' | 'light' | 'cover' | 'climate' | 'sensor' | 'binary' | 'button'
-  | 'scene' | 'number' | 'select' | 'text' | 'lock' | 'alarm' | 'weather' | 'other';
+  | 'scene' | 'number' | 'select' | 'text' | 'lock' | 'alarm' | 'weather' | 'media' | 'robot' | 'valve' | 'presence' | 'timer' | 'other';
 
 /** Texts for people travel as a code plus parameters; the UI translates them. */
 export interface Msg { code: string; params?: Record<string, string | number> }

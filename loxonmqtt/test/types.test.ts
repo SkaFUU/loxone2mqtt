@@ -36,7 +36,8 @@ describe('every kind of device', () => {
       add('alarm_control_panel.offen', 'disarmed', { friendly_name: 'Zweitanlage' });
       add('light.streifen', 'on', { friendly_name: 'Streifen', supported_color_modes: ['color_temp'], brightness: 128, color_temp_kelvin: 3000, min_color_temp_kelvin: 2200, max_color_temp_kelvin: 6500 });
       add('weather.haus', 'unavailable', { friendly_name: 'Wetter' });
-      add('vacuum.robbi', 'docked', { friendly_name: 'Robbi' });
+      add('camera.hof', 'idle', { friendly_name: 'Kamera' });
+      add('tts.stimme', 'unknown', { friendly_name: 'Stimme' });
     });
   });
   after(() => w.close());
@@ -176,7 +177,15 @@ describe('every kind of device', () => {
     assert.equal(w.ha.calls.length, n);
   });
 
-  test('unknown kinds are left out', () => { assert.ok(!w.bridge.items.has(`${HA}vacuum.robbi`)); });
+  test('kinds that cannot be transferred are displayed, cannot be ticked and are never new', async () => {
+    const id = `${HA}camera.hof`, i = w.item(id);
+    assert.deepEqual([i.status, i.direction, i.selected, i.problem], ['unsupported', 'none', false, { code: 'item.unsupported', params: { type: 'camera' } }]);
+    await w.add(id).catch(() => {});
+    assert.equal(w.item(id).selected, false);
+    assert.equal(w.bridge.cfg.links[id], undefined);
+    assert.ok(!w.bridge.unseen().includes(id));
+    assert.ok(!w.bridge.items.has(`${HA}tts.stimme`), 'a service is no device');
+  });
 
   test('an own input with another type gets a new key', async () => {
     const own = { name: 'Wert', room: '', type: 'digital', unit: '', direction: 'toLoxone', link: { kind: 'mqtt', stateTopic: 'x/y', commandTopic: '', path: '' } };

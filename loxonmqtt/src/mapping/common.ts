@@ -62,9 +62,10 @@ export function looksGuarded(name: string, technical = ''): boolean {
   if (PLACE.test(apart(name))) return !HARMLESS.test(name);
   return PLACE.test(tech) && !HARMLESS.test(all);
 }
-/** Lights and heating are named after their place without a further word. */
+/** Lights, heating, players and robots are named after their place without a further word. */
+const KIND: Partial<Record<Category, string>> = { light: 'light', climate: 'heating', media: 'audio', robot: 'pump' };
 export const guardedDevice = (category: Category, name: string, technical = ''): boolean =>
-  looksGuarded(category === 'light' ? `${name} light` : category === 'climate' ? `${name} heating` : name, technical);
+  looksGuarded(Object.hasOwn(KIND, category) ? `${name} ${KIND[category]}` : name, technical);
 
 type OwnPoint = Pick<OwnInput, 'name' | 'direction' | 'link'>;
 const entityValue = (l: { itemId: string; ch: string; attr?: string }): string => `${l.itemId} ${l.ch} ${l.attr ?? ''}`;

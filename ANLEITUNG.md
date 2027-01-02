@@ -2,7 +2,7 @@
 
 Diese Anleitung beginnt bei einem frisch installierten Home Assistant und endet mit Geräten, die du von beiden Seiten bedienen kannst.
 
-> **Bitte zuerst lesen:** LoxOnMQTT 0.3.1 ist eine frühe Testversion. Installation und Start in Home Assistant sind mit Version 0.1.0 geprüft (Home Assistant 2026.12.3). Ein erster Anwender hat es an einem echten Miniserver (Gen 2, Firmware 17.3.12.11) ausprobiert und meldet, dass es funktioniert. Die einzelnen Funktionen sind aber nur an einem nachgebauten Miniserver geprüft. Teste deshalb zuerst mit den harmlosen Testschaltern aus dieser Anleitung und lass Türen, Tore, Schlösser und Alarmanlage vorerst weg.
+> **Bitte zuerst lesen:** LoxOnMQTT 0.4.0 ist eine frühe Testversion. Installation und Start in Home Assistant sind mit Version 0.1.0 geprüft (Home Assistant 2026.12.3). Ein erster Anwender hat es an einem echten Miniserver (Gen 2, Firmware 17.3.12.11) ausprobiert und meldet, dass es funktioniert. Die einzelnen Funktionen sind aber nur an einem nachgebauten Miniserver geprüft. Teste deshalb zuerst mit den harmlosen Testschaltern aus dieser Anleitung und lass Türen, Tore, Schlösser, Alarmanlage, Ventile und Sirenen vorerst weg.
 
 **So hängt alles zusammen:** LoxOnMQTT läuft in Home Assistant und spricht über das Netzwerk mit dem Miniserver. Seine Geräte meldet es über MQTT an Home Assistant. MQTT ist ein Nachrichtendienst, die Zentrale dafür heißt **Mosquitto**.
 
@@ -168,7 +168,7 @@ Damit läuft die Verbindung in beide Richtungen.
 
 Der Baustein soll frei sein. Gibt dein Loxone-Programm ihm selbst einen Wert vor, arbeiten beide gegeneinander.
 
-**Türen, Tore, Schlösser und Alarmanlage** nimmst du erst dazu, wenn alles andere einige Tage zuverlässig läuft. LoxOnMQTT lässt sie bei **Alle auswählen** aus und fragt bei jedem einzeln nach. Teste sie nur, wenn du das Gerät dabei siehst.
+**Türen, Tore, Schlösser, Alarmanlage, Ventile und Sirenen** nimmst du erst dazu, wenn alles andere einige Tage zuverlässig läuft. LoxOnMQTT lässt sie bei **Alle auswählen** aus und fragt bei jedem einzeln nach. Teste sie nur, wenn du das Gerät dabei siehst.
 
 Die Testschalter kannst du am Ende wieder löschen. Nimm sie vorher in LoxOnMQTT heraus: Haken entfernen, **Prüfen**, **Übernehmen**.
 

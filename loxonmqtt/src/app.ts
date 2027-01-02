@@ -10,7 +10,7 @@ import { parseAddress } from './loxone/protocol.ts';
 import { blockPort } from './mapping/blocks.ts';
 import { readAttribute } from './mapping/attributes.ts';
 import { ownGuarded, num, pointValue, type V } from './mapping/common.ts';
-import { describeEntity, isAvailable, isKnownDomain, type HaDevice } from './mapping/ha.ts';
+import { channelNames, describeEntity, isAvailable, isService, mergeOptions, optionsOf, type HaDevice } from './mapping/ha.ts';
 import { describe, type Ctx, type LoxDevice } from './mapping/loxone.ts';
 import { MqttLink, type MqttConfig, type MqttTuning, type SupervisorAccess } from './mqtt/client.ts';
 import { Publisher } from './mqtt/publisher.ts';
@@ -58,7 +58,7 @@ export interface ActiveDirect { itemId: string; ch: string; uuid: string; point:
 
 /** The one value of a freely defined point. */
 const typeChannel = (type: 'digital' | 'analog' | 'text'): string => (type === 'digital' ? 'on' : type === 'analog' ? 'value' : 'text');
-const kinds = (d: HaDevice | undefined): string => (d?.channels ?? []).map((c) => `${c.ch} ${c.type}`).join();
+const kinds = (d: HaDevice | undefined): string => (d?.channels ?? []).map((c) => `${c.ch} ${c.type}${c.write ? ' w' : ''}`).join();
 
 export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
   readonly stores: Stores;
@@ -312,18 +312,24 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
 
   private describeEntity(eid: string): void {
     const s = this.ha.states.get(eid);
-    if (!s || !isKnownDomain(eid) || !this.ha.offered(eid, this.cfg.showDiagnostic || !!this.cfg.links[HA + eid])) { this.haDevices.delete(eid); return; }
+    if (!s || isService(eid) || !this.ha.offered(eid, this.cfg.showDiagnostic || !!this.cfg.links[HA + eid])) { this.haDevices.delete(eid); return; }
     const old = this.haDevices.get(eid);
-    const link = this.cfg.links[HA + eid];
-    const d = describeEntity(s, this.ha.nameOf(s), link?.options);
+    const links = this.linksTo(eid);
+    const saved = links.find((l) => l.options)?.options;
+    const d = describeEntity(s, this.ha.nameOf(s), { options: saved, channels: new Set([...channelNames(old), ...links.flatMap((l) => Object.keys(l.points))]) });
     // An unreachable device reports fewer properties; that must not take its values away.
     if (old && !isAvailable(s)) { this.haDevices.set(eid, { ...old, value: d.value }); return; }
     this.haDevices.set(eid, d);
-    if (link && d.category === 'select') {
-      const now = Array.isArray(s.attributes.options) ? s.attributes.options.map(String) : [];
-      const all = [...(link.options ?? []), ...now.filter((o) => !link.options?.includes(o))];
-      if (all.length !== link.options?.length) { link.options = all; this.save(); }
-    }
+    const now = d.category === 'select' || d.category === 'media' ? optionsOf(s) : undefined;
+    if (!now?.length) return;
+    const all = mergeOptions(saved, now);
+    for (const l of links) if (JSON.stringify(l.options) !== JSON.stringify(all)) { l.options = all; this.save(); }
+  }
+
+  /** Everything that is connected with this entity: first itself, then the own points that use one of its values. */
+  private linksTo(eid: string): Link[] {
+    const own = Object.entries(this.cfg.own).filter(([, o]) => o.link.kind === 'entity' && !o.link.attr && o.link.itemId === HA + eid).map(([k]) => this.cfg.links[OWN + k]);
+    return [this.cfg.links[HA + eid], ...own].filter((l) => l !== undefined);
   }
 
   private port(uuid: string) {
@@ -364,7 +370,7 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
   private seenIds(side: 'loxone' | 'ha'): Map<string, string> {
     if (side === 'loxone') return new Map([...this.loxDevices.keys()].map((u) => [u, LOX + u]));
     // The registry id survives renaming.
-    return new Map([...this.haDevices.keys()].map((e) => [this.ha.entities.get(e)?.id ?? e, HA + e]));
+    return new Map([...this.haDevices].filter(([, d]) => d.supported).map(([e]) => [this.ha.entities.get(e)?.id ?? e, HA + e]));
   }
 
   /** The first list is "known"; whatever turns up later is new. */
@@ -607,7 +613,7 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
     const ref = target ? this.ha.entities.get(target)?.id : undefined;
     const points: Record<string, LinkPoint> = { ...old?.points };
     for (const e of this.ends(id)) points[e.ch] ??= { active: false, key: newKey() };
-    const options = old?.options ?? (s && Array.isArray(s.attributes.options) ? s.attributes.options.map(String) : undefined);
+    const options = old?.options ?? this.linksTo(target).find((l) => l.options && l !== this.cfg.links[id])?.options ?? (s ? optionsOf(s) : undefined);
     return {
       way: 'xml', name: own?.name ?? (s ? this.ha.nameOf(s) : old?.name ?? id), room: own?.room ?? (target ? this.ha.roomOf(target) : old?.room ?? ''),
       points, ...(ref ? { ref } : old?.ref ? { ref: old.ref } : {}), ...(options ? { options } : {}),
@@ -688,7 +694,8 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
       id, source: 'ha', name: this.ha.nameOf(s), room: this.ha.roomOf(eid), category: d.category, type: eid.split('.')[0]!, value: d.value, selected: false,
       direction: direction(d.channels), sensitive: d.sensitive, status: 'off', isNew: this.isNew(id),
     };
-    return link ? this.withLink(item, link) : item;
+    if (link) return this.withLink(item, link);
+    return d.supported ? item : { ...item, direction: 'none', status: 'unsupported', problem: { code: 'item.unsupported', params: { type: item.type } } };
   }
 
   ownGuarded(o: Parameters<typeof ownGuarded>[0]): boolean {

@@ -81,7 +81,7 @@ Du trägst dort zusätzlich den MQTT-Broker sowie Adresse und Zugriffstoken von 
 | `DATA_DIR` | Ordner für Einstellungen | `/data` |
 | `LOG_LEVEL` | `debug`, `info`, `warn` oder `error` | `info` |
 
-**Aktualisieren:** `docker compose pull` und danach `docker compose up -d`. Die Einstellungen bleiben im Ordner `data`. Willst du bei einer bestimmten Version bleiben, ersetze `latest` durch ihre Nummer, zum Beispiel `0.3.1`.
+**Aktualisieren:** `docker compose pull` und danach `docker compose up -d`. Die Einstellungen bleiben im Ordner `data`. Willst du bei einer bestimmten Version bleiben, ersetze `latest` durch ihre Nummer, zum Beispiel `0.4.0`.
 
 ## Erste Schritte
 
@@ -100,13 +100,28 @@ LoxOnMQTT ändert nie selbst etwas am Programm des Miniservers.
 
 **Aus Loxone:** Schalter, Taster, Dimmer, Lichtsteuerung mit Stimmungen, Farblicht, Beschattung, Tore, Raumregelung, Messwerte, Zähler, Melder, Zahlen, Auswahl und Texte. Unbekannte Bausteine werden angezeigt, aber nicht übertragen.
 
-**Aus Home Assistant:** Schalter, Licht, Rollläden, Klima, Sensoren, Melder, Taster, Szenen, Skripte, Zahlen, Auswahl, Texte, Lüfter, Schlösser, Alarmanlagen und Wetter (aktuelle Werte, keine Vorhersage). Texte gehen nur über **Direkt verbinden**.
+**Aus Home Assistant:**
+
+- **Licht, Schalter und Sensoren:** Licht, Schalter, Taster, Lüfter, Sensoren, Melder, Rollläden, Ventile, Sirenen, Schlösser und Alarmanlagen
+- **Klima:** Klima, Warmwasser, Luftbefeuchter, Wetter (aktuelle Werte, keine Vorhersage) und Sonnenstand
+- **TV, Verstärker und Lautsprecher:** Ein/Aus, Lautstärke, Stumm, Wiedergabetasten, Quelle und was gerade spielt
+- **Roboter:** Staubsauger und Mähroboter
+- **Anwesenheit:** Personen, Geräte-Tracker und Zonen
+- **Helfer und Abläufe:** Szenen, Skripte, Automationen (Ein/Aus), Fernbedienungen (Ein/Aus), Zahlen, Auswahl, Texte, Datum und Uhrzeit, Timer, Zähler, Zeitpläne, Kalender, Aufgabenlisten, Gruppen und verfügbare Updates
+
+Angeboten wird nur, was das Gerät selbst kann. Texte gehen nur über **Direkt verbinden**. Alles andere, zum Beispiel Kameras, steht als **Nur Anzeige** in der Liste und lässt sich nicht übertragen.
+
+**Hinweise zu TV und Verstärker:**
+
+- Schalte das Gerät ein, bevor du es anhakst. Ausgeschaltet melden viele Geräte weder Quellen noch Tasten.
+- Viele Fernseher lassen sich über Home Assistant nur ausschalten. Dann kann auch Loxone sie nicht einschalten.
+- Kommt später eine neue Quelle dazu, behalten die bisherigen ihre Nummer.
 
 **Attribute:** Übertragen wird der Zustand eines Geräts. Brauchst du ein Attribut, etwa den Akkustand, wähle unter **Geräte → Neuer Ein-/Ausgang** das Gerät und darunter das Attribut. Attribute gehen nur nach Loxone.
 
 ## Sicherheit
 
-- Türen, Tore, Schlösser und Alarmanlagen werden von **Alle auswählen** nie erfasst und einzeln bestätigt. Erkannt werden sie an Typ und Name. Prüfe deshalb die Vorschau, wenn eines davon einen ungewöhnlichen Namen hat.
+- Türen, Tore, Schlösser, Alarmanlagen, Ventile und Sirenen werden von **Alle auswählen** nie erfasst und einzeln bestätigt. Erkannt werden sie an Typ und Name. Prüfe deshalb die Vorschau, wenn eines davon einen ungewöhnlichen Namen hat.
 - Der Port 8098 nimmt nur Befehle mit einem zufälligen Schlüssel und nur für freigegebene Geräte an. Der Schlüssel steht in der Vorlage für die Ausgänge, gib diese Datei also nicht weiter.
 - Mach die Ports 8098 und 8099 nicht aus dem Internet erreichbar.
 

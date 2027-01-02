@@ -79,7 +79,7 @@ There you also enter the MQTT broker and the address and access token of Home As
 | `DATA_DIR` | Folder for the settings | `/data` |
 | `LOG_LEVEL` | `debug`, `info`, `warn` or `error` | `info` |
 
-**Updating:** `docker compose pull`, then `docker compose up -d`. The settings stay in the `data` folder. To stay on a certain version, replace `latest` with its number, for example `0.3.1`.
+**Updating:** `docker compose pull`, then `docker compose up -d`. The settings stay in the `data` folder. To stay on a certain version, replace `latest` with its number, for example `0.4.0`.
 
 ## First steps
 
@@ -98,13 +98,28 @@ LoxOnMQTT never changes the program on the Miniserver itself.
 
 **From Loxone:** switches, pushbuttons, dimmers, lighting controllers with moods, coloured light, shading, gates, room controllers, measured values, meters, digital states, numbers, selections and texts. Unknown blocks are shown but not transferred.
 
-**From Home Assistant:** switches, lights, covers, climate, sensors, binary sensors, buttons, scenes, scripts, numbers, selections, texts, fans, locks, alarm systems and weather (current values, no forecast). Texts only work with the direct way.
+**From Home Assistant:**
+
+- **Lights, switches and sensors:** lights, switches, buttons, fans, sensors, binary sensors, covers, valves, sirens, locks and alarm systems
+- **Climate:** climate, water heaters, humidifiers, weather (current values, no forecast) and the position of the sun
+- **TVs, amplifiers and speakers:** on/off, volume, mute, playback buttons, source and what is playing
+- **Robots:** vacuum cleaners and lawn mowers
+- **Presence:** persons, device trackers and zones
+- **Helpers and routines:** scenes, scripts, automations (on/off), remotes (on/off), numbers, selections, texts, date and time, timers, counters, schedules, calendars, to-do lists, groups and available updates
+
+Only what the device itself can do is offered. Texts only work with the direct way. Everything else, such as cameras, is listed as **Display only** and cannot be transferred.
+
+**Notes on TVs and amplifiers:**
+
+- Switch the device on before you tick it. Many devices report neither sources nor buttons while they are off.
+- Home Assistant can only switch many TVs off. Loxone cannot switch those on either.
+- If a new source appears later, the existing ones keep their number.
 
 **Attributes:** what gets transferred is the state of a device. If you need an attribute, such as the battery level, choose the device under **Devices → New input/output** and then the attribute below it. Attributes only go to Loxone.
 
 ## Security
 
-- "Select all" never includes doors, gates, locks and alarm systems; each one is confirmed separately. They are recognised by type and name, so check the preview if one of them has an unusual name.
+- "Select all" never includes doors, gates, locks, alarm systems, valves and sirens; each one is confirmed separately. They are recognised by type and name, so check the preview if one of them has an unusual name.
 - Port 8098 only accepts commands with a random key and only for released devices. The key is in the template for the outputs, so do not pass that file on.
 - Do not make ports 8098 and 8099 reachable from the internet.
 

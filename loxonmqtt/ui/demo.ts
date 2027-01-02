@@ -29,6 +29,12 @@ function sample(): Item[] {
     item('ha:sensor.wallbox', 'ha', 'Wallbox Leistung', 'Garage', 'sensor', { num: 3680, unit: 'W' }, { selected: true, way: 'xml' }),
     item('ha:switch.boiler', 'ha', 'Boiler', 'Garage', 'switch', { code: 'unavailable' }, { selected: true, way: 'xml', direction: 'both', status: 'problem', problem: { code: 'item.unavailable' } }),
     item('lox:10', 'loxone', 'Alarmanlage', 'Eingang', 'alarm', { code: 'disarmed' }, { status: 'unsupported', sensitive: true, type: 'Alarm', direction: 'none', problem: { code: 'item.unsupported', params: { type: 'Alarm' } } }),
+    item('ha:media_player.tv', 'ha', 'Fernseher', 'Wohnzimmer', 'media', { code: 'playing' }, { isNew: true, direction: 'both' }),
+    item('ha:media_player.verstaerker', 'ha', 'Verstärker', 'Wohnzimmer', 'media', { code: 'off' }, { selected: true, way: 'xml', direction: 'both' }),
+    item('ha:vacuum.robbi', 'ha', 'Saugroboter', 'Küche', 'robot', { code: 'docked' }, { direction: 'both' }),
+    item('ha:valve.garten', 'ha', 'Hauptventil', 'Garten', 'valve', { code: 'closed' }, { sensitive: true, direction: 'both' }),
+    item('ha:person.anna', 'ha', 'Anna', '', 'presence', { code: 'home' }),
+    item('ha:camera.hof', 'ha', 'Kamera', 'Garten', 'other', null, { status: 'unsupported', type: 'camera', direction: 'none', problem: { code: 'item.unsupported', params: { type: 'camera' } } }),
     item('ha:scene.kino', 'ha', 'Szene Kinoabend', '', 'scene', null),
     item('own:1', 'own', 'Gartenpumpe', 'Garten', 'switch', { on: false }, { selected: true, way: 'xml', direction: 'both' }),
     item('lox:11', 'loxone', 'Bewässerung Hochbeet', 'Garten', 'switch', { on: false }, { isNew: true, direction: 'both' }),
@@ -52,6 +58,9 @@ const CHANNELS: Partial<Record<Category, [string, PointInfo['type'], boolean, bo
   climate: [['current', 'analog', true, false, '°C'], ['target', 'analog', true, true, '°C']],
   lock: [['lock', 'digital', true, true]],
   weather: [['temperature', 'analog', true, false, '°C'], ['humidity', 'analog', true, false, '%'], ['windSpeed', 'analog', true, false, 'km/h'], ['condition', 'text', true, false]],
+  media: [['on', 'digital', true, true], ['volume', 'analog', true, true, '%'], ['mute', 'digital', true, true], ['playing', 'digital', true, false], ['play', 'pulse', false, true], ['pause', 'pulse', false, true], ['source', 'analog', true, true], ['title', 'text', true, false]],
+  robot: [['working', 'digital', true, false], ['docked', 'digital', true, false], ['start', 'pulse', false, true], ['dock', 'pulse', false, true]],
+  valve: [['isOpen', 'digital', true, true]], presence: [['home', 'digital', true, false], ['zone', 'text', true, false]],
   button: [['press', 'pulse', false, true]], scene: [['press', 'pulse', false, true]], binary: [['on', 'digital', true, false]],
 };
 

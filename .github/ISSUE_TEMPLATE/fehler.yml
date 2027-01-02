@@ -11,7 +11,7 @@ body:
     id: version
     attributes:
       label: Version von LoxOnMQTT / LoxOnMQTT version
-      placeholder: "0.3.1"
+      placeholder: "0.4.0"
     validations:
       required: true
   - type: input

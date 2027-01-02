@@ -1,5 +1,5 @@
 name: LoxOnMQTT
-version: "0.3.1"
+version: "0.4.0"
 slug: loxonmqtt
 description: Connects a Loxone Miniserver and Home Assistant in both directions
 url: https://github.com/SkaFUU/loxonmqtt

@@ -17,12 +17,22 @@ Ergänzend gelten [DECISIONS.md](../DECISIONS.md) (Entscheidungen) und [LESSONS.
 - **A2.3** Der XML-Export enthält alle für die Vorlage angehakten Geräte und die selbst angelegten Ein- und Ausgänge. Die Dateien lassen sich in Loxone Config importieren.
 - **A2.4** LoxOnMQTT ändert nie selbst das Programm des Miniservers.
 - **A2.5** Wetter-Entitäten aus Home Assistant sind ein eigenes Gerät. Temperatur, Luftfeuchte, Luftdruck und Windgeschwindigkeit kommen als einzelne Zahlen mit Einheit nach Loxone, soweit die Entität sie liefert, die Wetterlage als Text. Eine Vorhersage wird nicht übertragen.
+- **A2.6** TV, Verstärker und Lautsprecher (`media_player`) gehen nach Loxone und zurück: Ein/Aus, Lautstärke in %, Stumm, Lauter, Leiser, Wiedergabe, Pause, Stopp, Vor, Zurück, Quelle als Nummer. Nur nach Loxone gehen „Spielt“ und als Text, was gerade spielt.
+  - Angeboten wird nur, was das Gerät laut Home Assistant kann. Kann es nicht eingeschaltet werden, wird ein Einschaltbefehl nicht gesendet.
+  - Meldet ein bereits übertragenes Gerät im ausgeschalteten Zustand weniger Funktionen, bleiben seine Werte erhalten, auch nach einem Neustart.
+  - Eine einmal vergebene Nummer einer Quelle ändert ihre Bedeutung nicht. Neue Quellen werden angehängt.
+  - Spielt nichts, steht in Loxone „-“.
+- **A2.7** Weitere Arten aus Home Assistant lassen sich übertragen:
+  - Schalten oder Stellen: Staubsauger, Mähroboter, Ventile, Warmwasser, Luftbefeuchter, Sirenen, Fernbedienungen (Ein/Aus), Automationen (Ein/Aus), Timer, Zähler, Datum und Uhrzeit aus Helfern (`input_datetime`, als Text).
+  - Gruppen werden geschaltet, wenn alle Mitglieder Licht, Lüfter, Schalter oder Ein/Aus-Helfer sind. Andere Gruppen gehen nur nach Loxone.
+  - Nur nach Loxone: Personen, Geräte-Tracker, Zonen, Aufgabenlisten, Kalender, Zeitpläne, Updates und Sonnenstand.
+- **A2.8** Geräte aus Home Assistant, die sich nicht übertragen lassen (zum Beispiel Kameras), stehen als „Nur Anzeige“ in der Liste, lassen sich nicht anhaken und gelten nie als neu. Reine Dienste wie Sprachausgabe oder Benachrichtigungen werden nicht angezeigt. (Annahme)
 
 ## 3 Auswahl und eigene Ein- und Ausgänge
 
 - **A3.1** Übertragen wird nur, was angehakt ist.
 - **A3.2** „Alle auswählen“ gibt es für die ganze Liste und für die gerade gefilterte Ansicht.
-- **A3.3** Türen, Tore, Schlösser und Alarmanlagen werden von „Alle auswählen“ nicht erfasst und müssen einzeln bestätigt werden.
+- **A3.3** Türen, Tore, Schlösser, Alarmanlagen, Ventile und Sirenen werden von „Alle auswählen“ nicht erfasst und müssen einzeln bestätigt werden.
 - **A3.4** In der Oberfläche lassen sich eigene virtuelle Ein- und Ausgänge anlegen und mit einer Entität oder einem MQTT-Thema verknüpfen.
 - **A3.5** Bei einem eigenen Eingang mit einem Gerät aus Home Assistant lässt sich zusätzlich ein Attribut wählen. Ohne Auswahl gilt wie bisher der Zustand des Geräts, mit Auswahl geht der Wert des Attributs nach Loxone.
   - Typ (Zahl, Ein/Aus, Text), Einheit und Name werden vorgeschlagen und lassen sich ändern.
@@ -76,3 +86,5 @@ Ergänzend gelten [DECISIONS.md](../DECISIONS.md) (Entscheidungen) und [LESSONS.
 - **O20** Umstieg von Loxone2MQTT: Wurde ein Baustein nach der Sicherung aus dem Loxone-Programm gelöscht, bleibt sein alter Eintrag auf dem Broker.
 - **O21** Kein Test merkt es, wenn beim Umstieg nicht mehr auf die ersten Werte gewartet wird (`publish()` in `src/app.ts`).
 - **O22** Der Umstieg ist nur am nachgebauten Home Assistant geprüft, nicht als App mit Supervisor.
+- **O23** Die Arten aus A2.6 und A2.7 sind nur am nachgebauten Home Assistant und Miniserver geprüft, nicht mit echten Geräten.
+- **O24** Ereignis-Entitäten (`event`, etwa Klingel oder Fernbedienungstasten) werden nur angezeigt. Sie melden einen Zeitpunkt statt eines Zustands.
