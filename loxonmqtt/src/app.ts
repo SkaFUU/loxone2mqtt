@@ -316,10 +316,13 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
     const old = this.haDevices.get(eid);
     const links = this.linksTo(eid);
     const saved = links.find((l) => l.options)?.options;
-    const d = describeEntity(s, this.ha.nameOf(s), { options: saved, channels: new Set([...channelNames(old), ...links.flatMap((l) => Object.keys(l.points))]) });
+    const known = [old, ...links].flatMap((x) => x?.power ?? []);
+    const power = known.length ? known.reduce((a, b) => a | b) : undefined;
+    const d = describeEntity(s, this.ha.nameOf(s), { options: saved, power, channels: new Set([...channelNames(old), ...links.flatMap((l) => Object.keys(l.points))]) });
     // An unreachable device reports fewer properties; that must not take its values away.
     if (old && !isAvailable(s)) { this.haDevices.set(eid, { ...old, value: d.value }); return; }
     this.haDevices.set(eid, d);
+    if (d.power !== undefined) for (const l of links) if (l.power !== d.power) { l.power = d.power; this.save(); }
     const now = d.category === 'select' || d.category === 'media' ? optionsOf(s) : undefined;
     if (!now?.length) return;
     const all = mergeOptions(saved, now);
@@ -353,7 +356,7 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
       if (!now || now === eid) continue;
       log.info(`${eid} is called ${now} now`);
       renamed.push(own ? id : HA + now);
-      if (own?.link.kind === 'entity') { own.link.itemId = HA + now; this.readOwn(); } else if (!this.cfg.links[HA + now]) {
+      if (own?.link.kind === 'entity') { own.link.itemId = HA + now; this.readOwn(); this.describeEntity(now); } else if (!this.cfg.links[HA + now]) {
         delete this.cfg.links[id];
         this.cfg.links[HA + now] = l;
         this.fresh.add(HA + now);
@@ -614,9 +617,10 @@ export class Bridge extends EventEmitter<{ live: [LiveMessage] }> {
     const points: Record<string, LinkPoint> = { ...old?.points };
     for (const e of this.ends(id)) points[e.ch] ??= { active: false, key: newKey() };
     const options = old?.options ?? this.linksTo(target).find((l) => l.options && l !== this.cfg.links[id])?.options ?? (s ? optionsOf(s) : undefined);
+    const power = this.haDevices.get(target)?.power ?? old?.power;
     return {
       way: 'xml', name: own?.name ?? (s ? this.ha.nameOf(s) : old?.name ?? id), room: own?.room ?? (target ? this.ha.roomOf(target) : old?.room ?? ''),
-      points, ...(ref ? { ref } : old?.ref ? { ref: old.ref } : {}), ...(options ? { options } : {}),
+      points, ...(ref ? { ref } : old?.ref ? { ref: old.ref } : {}), ...(options ? { options } : {}), ...(power !== undefined ? { power } : {}),
     };
   }
 

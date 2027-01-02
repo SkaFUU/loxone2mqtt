@@ -20,9 +20,15 @@ describe('media players and further kinds', () => {
 
   before(async () => {
     w = await World.create((x) => {
-      const add = (id: string, s: string, a: Record<string, unknown>) => x.ha.add(id, s, a, { room: 'Haus' });
+      // Home Assistant itself files these two under diagnostics and settings.
+      const category = (id: string) => (id.startsWith('update.') ? { category: 'config' } : id.startsWith('device_tracker.') ? { category: 'diagnostic' } : {});
+      const add = (id: string, s: string, a: Record<string, unknown>) => x.ha.add(id, s, a, { room: 'Haus', ...category(id) });
       add('media_player.tv', 'playing', { ...PLAYING });
       add('media_player.box', 'off', { friendly_name: 'Box', supported_features: 4 | 256 });
+      add('media_player.nuraus', 'on', { friendly_name: 'Altgerät', supported_features: 4 | 256, volume_level: 0.1 });
+      add('media_player.radio', 'playing', { friendly_name: 'Radio', supported_features: 2048, source: 'A', source_list: ['A', 'B', 'C'] });
+      add('switch.gasventil', 'off', { friendly_name: 'Gasventil' });
+      add('switch.hupe', 'off', { friendly_name: 'Sirene außen' });
       add('vacuum.robbi', 'docked', { friendly_name: 'Robbi', supported_features: 8192 | 4 | 8 | 16 | 512, battery_level: 80 });
       add('lawn_mower.rasen', 'docked', { friendly_name: 'Mäher', supported_features: 7 });
       add('valve.garten', 'closed', { friendly_name: 'Hauptventil', supported_features: 3 });
@@ -121,6 +127,45 @@ describe('media players and further kinds', () => {
     assert.deepEqual(plain.channels.map((c) => [c.ch, !!c.write]), [['on', false], ['playing', false], ['title', false]]);
   });
 
+  test('a TV that can only be switched off gets no command to switch on, also after it was off during a restart', async () => {
+    await bring('media_player.nuraus');
+    await drive('Haus Altgerät Ein/Aus', 0, 'media_player.nuraus', 'media_player.turn_off {}');
+    w.ha.entities.get('media_player.nuraus')!.attributes = { friendly_name: 'Altgerät', supported_features: 0 };
+    w.ha.set('media_player.nuraus', 'off', {});
+    const tryOn = async () => {
+      await new Promise((r) => setTimeout(r, 600));
+      const n = w.ha.calls.length;
+      await w.sim.output('Haus Altgerät Ein/Aus', 1);
+      await w.calm();
+      assert.equal(w.ha.calls.length, n);
+    };
+    await tryOn();
+    await w.restart();
+    await until('described', () => !!w.bridge.haDevices.get('media_player.nuraus'));
+    await tryOn();
+  });
+
+  test('source numbers of an own point survive another order followed by another entity id', async () => {
+    const own = { name: 'Radioquelle', room: '', type: 'analog', unit: '', direction: 'both', link: { kind: 'entity', itemId: `${HA}media_player.radio`, ch: 'source' } };
+    const { id } = await w.do<{ id: string }>('own/save', own);
+    await w.do('link/save', { id, way: 'xml', points: [{ ch: 'source', active: true }] });
+    await w.export('one', id);
+    w.ha.set('media_player.radio', 'playing', { source_list: ['C', 'B', 'A'] });
+    await w.calm();
+    w.ha.rename('media_player.radio', 'media_player.kueche');
+    await until('followed', () => { const l = w.bridge.cfg.own[id.slice(4)]!.link; return l.kind === 'entity' && l.itemId === `${HA}media_player.kueche`; });
+    await w.bridge.ends(id)[0]!.write!(3);
+    assert.equal(last('media_player.kueche'), 'media_player.select_source {"source":"C"}');
+    await w.do('own/delete', { id });
+  });
+
+  test('a long title is not cut in the middle of a character', () => {
+    const d = describeEntity({ entity_id: 'media_player.x', state: 'playing', attributes: { media_title: `${'a'.repeat(199)}😀😀` } }, 'X');
+    const title = String(d.channels.find((c) => c.ch === 'title')!.read!({ entity_id: 'media_player.x', state: 'playing', attributes: { media_title: `${'a'.repeat(199)}😀😀` } }));
+    assert.ok(title.endsWith('a😀'));
+    assert.doesNotThrow(() => encodeURIComponent(title));
+  });
+
   test('robots: state and commands', async () => {
     await bring('vacuum.robbi');
     await until('values', () => input('Haus Robbi In der Station') === 1 && input('Haus Robbi Akku') === 80 && input('Haus Robbi Arbeitet') === 0);
@@ -140,7 +185,7 @@ describe('media players and further kinds', () => {
   });
 
   test('valves and sirens need a confirmation', async () => {
-    for (const e of ['valve.garten', 'valve.misch', 'siren.sirene', 'group.relais']) {
+    for (const e of ['valve.garten', 'valve.misch', 'siren.sirene', 'switch.gasventil', 'switch.hupe', 'group.relais']) {
       assert.ok(w.item(HA + e).sensitive, e);
       await assert.rejects(w.add(HA + e), /link.confirm/);
     }

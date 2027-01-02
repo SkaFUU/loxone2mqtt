@@ -16,7 +16,7 @@ export interface Channel {
 }
 
 /** Not supported = only displayed: there is nothing that could be transferred. */
-export interface HaDevice { category: Category; supported: boolean; sensitive: boolean; channels: Channel[]; value: ItemValue | null }
+export interface HaDevice { category: Category; supported: boolean; sensitive: boolean; channels: Channel[]; value: ItemValue | null; power?: number | undefined }
 
 /** What is known from before. Some devices report fewer abilities while they are off. */
 export interface Known {
@@ -24,9 +24,11 @@ export interface Known {
   options?: string[] | undefined;
   /** Values this device has offered already; the name with "!" stands for "and Loxone could set it". */
   channels?: ReadonlySet<string>;
+  /** Media player: which of switching on (128) and off (256) it has ever offered. */
+  power?: number | undefined;
 }
 
-interface Part { category: Category; channels: Channel[]; value?: (s: HaState) => ItemValue | null; sensitive?: boolean }
+interface Part { category: Category; channels: Channel[]; value?: (s: HaState) => ItemValue | null; sensitive?: boolean; power?: number | undefined }
 type Describe = (s: HaState, known: Known) => Part;
 
 const DEAD = new Set(['unavailable', 'unknown', '']);
@@ -190,7 +192,7 @@ const weather: Describe = (s) => {
 /** Loxone never gets an empty text, so without this sign the last title would stay there. */
 const NOTHING = '-';
 /** A title from outside as one short line; control characters would be refused on the way to Loxone. */
-const line = (s: string): string => s.replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim().slice(0, 200) || NOTHING;
+const line = (s: string): string => [...s.replace(/[\u0000-\u001f\u007f\s]+|\p{Cs}/gu, ' ').trim()].slice(0, 200).join('') || NOTHING;
 
 /** TV, amplifier, speaker. */
 const media: Describe = (s, known) => {
@@ -205,12 +207,14 @@ const media: Describe = (s, known) => {
   const choose = (o: string | undefined): ServiceCall | null => (o !== undefined && (now.length ? now : sources).includes(o) ? call('select_source', { source: o }) : null);
   const source = (x: HaState): string | null => (typeof x.attributes.source === 'string' ? x.attributes.source : null);
   // A player that is off and reports no ability at all tells nothing about whether it can be switched.
-  const switchable = !!(f & 384) || had('on!') || (f === 0 && (off(s) || DEAD.has(s.state)));
+  const power = f ? (known.power ?? 0) | (f & 384) : known.power;
+  const switchable = power !== undefined ? power > 0 : had('on!') || off(s) || DEAD.has(s.state);
+  const can = (x: HaState, bit: number): boolean => !!((features(x) || (power ?? 384)) & bit);
   return {
-    category: 'media',
+    category: 'media', power,
     channels: [
       // Many TVs can be switched off but not on again.
-      digital('on', live((x) => (off(x) ? 0 : 1)), switchable ? (v, x) => (features(x) === 0 || features(x) & (v ? 128 : 256) ? call(v ? 'turn_on' : 'turn_off') : null) : undefined),
+      digital('on', live((x) => (off(x) ? 0 : 1)), switchable ? (v, x) => (can(x, v ? 128 : 256) ? call(v ? 'turn_on' : 'turn_off') : null) : undefined),
       ...(f & 4 || had('volume') ? [pct('volume', (x) => { const v = attr(x, 'volume_level'); return v === null ? null : Math.round(clamp(v, 0, 1) * 100); }, (v) => call('volume_set', { volume_level: round(clamp(Number(v), 0, 100) / 100, 2) }))] : []),
       ...key('volumeUp', 4 | 1024, 'volume_up'), ...key('volumeDown', 4 | 1024, 'volume_down'),
       ...(f & 8 || had('mute') ? [digital('mute', live((x) => (typeof x.attributes.is_volume_muted === 'boolean' ? Number(x.attributes.is_volume_muted) : null)), (v) => call('volume_mute', { is_volume_muted: !!Number(v) }))] : []),
@@ -397,7 +401,7 @@ export function describeEntity(s: HaState, name: string, known: Known = {}): HaD
   const p: Part = Object.hasOwn(DOMAINS, domain) ? DOMAINS[domain]!(s, known) : { category: 'other', channels: [], value: () => null };
   const writable = p.channels.some((c) => c.write);
   return {
-    category: p.category, supported: p.channels.length > 0, channels: p.channels,
+    category: p.category, supported: p.channels.length > 0, channels: p.channels, power: p.power,
     sensitive: p.sensitive === true || (writable && guardedDevice(p.category, name, s.entity_id.slice(s.entity_id.indexOf('.') + 1))),
     value: s.state === 'unavailable' ? { code: 'unavailable' } : s.state === 'unknown' ? null : p.value?.(s) ?? null,
   };

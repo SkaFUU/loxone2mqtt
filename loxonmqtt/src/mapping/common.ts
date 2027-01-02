@@ -31,12 +31,14 @@ const GUARD = [
   /(^|[^e])schl(o|ö|oe)(ss|ß)/i,
   /öffner|oeffner|pforte|riegel|schranke|alarm|einbruch|scharf/i,
   /\b(front|back|garage)? ?doors?\b|\bgates?\b|\b(un)?lock(ed|s)?\b|\bbarrier\b|\bburglar/i,
+  // Water, gas, noise. "Ventilator" and "Ventilation" only move air.
+  /ventil(?!at|ier)|valve|siren/i,
 ];
 
 /** Places that have a gate. Whatever is named after them may be its drive, unless the name says what else it is. */
 const PLACE = /garage|(ein|aus|zu)fahrt|driveway|(^|[^a-zäöüß])(innen|vor|hinter)?hof/i;
 const HARMLESS = new RegExp('licht|lampe|leucht(?!et)|strahler|spot|light|lamp|(^|[^a-zäöüß])(led|fan|pv)($|[^a-zäöüß])|steckdose|socket|plug|outlet|heiz|heat|boiler|temp|klima|feucht|humid|'
-  + 'lüft|lueft|ventil|pumpe|pump|wässer|waesser|irrigation|sprinkler|brunnen|kamera|camera|rauch|smoke|kühl|kuehl|gefrier|fridge|freezer|kompressor|wallbox|(^|[^l])lade|charg|'
+  + 'lüft|lueft|ventil(?=at|ier)|pumpe|pump|wässer|waesser|irrigation|sprinkler|brunnen|kamera|camera|rauch|smoke|kühl|kuehl|gefrier|fridge|freezer|kompressor|wallbox|(^|[^l])lade|charg|'
   + 'jalousie|raffstore|markise|fenster|window|musik|music|radio|audio', 'i');
 
 /** "Kellertor", "Haustor", "Autotor": a gate. "Motor", "Sektor", "Transistor", "Raffstore": none. */
@@ -64,8 +66,10 @@ export function looksGuarded(name: string, technical = ''): boolean {
 }
 /** Lights, heating, players and robots are named after their place without a further word. */
 const KIND: Partial<Record<Category, string>> = { light: 'light', climate: 'heating', media: 'audio', robot: 'pump' };
+/** A thermostat is often called "radiator valve"; it only sets a temperature. */
+const noValve = (category: Category, s: string): string => (category === 'climate' ? s.replace(/ventil|valve/gi, ' ') : s);
 export const guardedDevice = (category: Category, name: string, technical = ''): boolean =>
-  looksGuarded(Object.hasOwn(KIND, category) ? `${name} ${KIND[category]}` : name, technical);
+  looksGuarded(Object.hasOwn(KIND, category) ? `${noValve(category, name)} ${KIND[category]}` : name, noValve(category, technical));
 
 type OwnPoint = Pick<OwnInput, 'name' | 'direction' | 'link'>;
 const entityValue = (l: { itemId: string; ch: string; attr?: string }): string => `${l.itemId} ${l.ch} ${l.attr ?? ''}`;

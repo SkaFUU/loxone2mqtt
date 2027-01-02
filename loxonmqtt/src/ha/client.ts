@@ -238,7 +238,10 @@ export class HaClient extends EventEmitter<HaEvents> {
     const e = this.entities.get(entityId);
     if (!e) return true;
     if (e.platform === 'loxone' || (e.platform === 'mqtt' && /^(loxonmqtt|loxone2mqtt)_/.test(String(e.unique_id)))) return false;
-    if (e.hidden_by || e.disabled_by || e.entity_category === 'config') return false;
+    if (e.hidden_by || e.disabled_by) return false;
+    // Home Assistant files every update and many trackers under settings or diagnostics, but people do want to see those.
+    if (/^(update|device_tracker)\./.test(entityId)) return true;
+    if (e.entity_category === 'config') return false;
     return diagnostic || e.entity_category !== 'diagnostic';
   }
 

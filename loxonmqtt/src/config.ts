@@ -25,6 +25,8 @@ export interface Link {
   ref?: string;
   /** Options of a selection in the order the numbers were given out. */
   options?: string[];
+  /** Media player: see `Known` in mapping/ha.ts. It has to outlast a restart while the device is off. */
+  power?: number;
 }
 
 export interface StoredExport extends ExportInfo {
@@ -128,7 +130,7 @@ export function cleanConfig(v: unknown): Config {
       points: map(x.points, (p): LinkPoint => ({
         active: bool(p.active), key: /^[a-z][a-z0-9]{7}$/.test(str(p.key)) ? str(p.key) : newKey(), ...(str(p.uuid) ? { uuid: str(p.uuid) } : {}),
       })),
-      ...(str(x.ref) ? { ref: str(x.ref) } : {}), ...(Array.isArray(x.options) ? { options: list(x.options) } : {}),
+      ...(str(x.ref) ? { ref: str(x.ref) } : {}), ...(Array.isArray(x.options) ? { options: list(x.options) } : {}), ...(typeof x.power === 'number' ? { power: x.power & 384 } : {}),
     })),
     own: map(r.own, readOwn),
     seen: { loxone: Array.isArray(seen.loxone) ? list(seen.loxone) : null, ha: Array.isArray(seen.ha) ? list(seen.ha) : null },

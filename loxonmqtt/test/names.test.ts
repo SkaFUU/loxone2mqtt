@@ -15,12 +15,13 @@ test('[L36] usual names of doors, gates, locks and alarm systems are recognised'
     'Tür', 'Haustür', 'Haustuer', 'Türkontakt', 'Türmelder', 'Türöffner', 'Kellertüre', 'Terrassentür', 'Türschloss', 'Schloss', 'Schloß', 'Schlösser', 'Riegel', 'Schranke', 'Gartenpforte',
     'Garagenrollladen', 'Garage Rolllade', 'Einfahrt Taster beleuchtet', 'Eingang öffnen', 'Hauseingang öffnen', 'Eingang Summer', 'Entrance buzzer',
     'Alarmanlage', 'Einbruchmeldung', 'Scharfschalten', 'Front door', 'Gate', 'Garage door', 'Open garage', 'Garage open', 'Door lock', 'Burglar alarm', 'Barrier',
+    'Ventil', 'Hauptventil Wasser', 'Gasventil', 'Magnetventile', 'Ventil Garage', 'Water valve', 'Valves', 'Sirene', 'Außensirene', 'Siren',
   ]) assert.ok(looksGuarded(n), n);
 });
 
 test('[L36] ordinary devices are not held up', () => {
   for (const n of [
-    'Lampe', 'Steckdose Küche', 'Ventilator', 'Monitor', 'Motor', 'Motorsteuerung', 'Rotor', 'Radiator', 'Generator', 'Sektor 1', 'Aktor', 'Projektor', 'Traktor', 'Transistor', 'Adaptor',
+    'Lampe', 'Steckdose Küche', 'Ventilator', 'Deckenventilatoren', 'Ventilation', 'Garage Ventilator', 'Monitor', 'Motor', 'Motorsteuerung', 'Rotor', 'Radiator', 'Generator', 'Sektor 1', 'Aktor', 'Projektor', 'Traktor', 'Transistor', 'Adaptor',
     'Raffstore', 'Raffstoren', 'Store Wohnzimmer', 'Storen', 'Sonnenstoren', 'Tortenlicht', 'Storage', 'Licht türkis', 'Türme', 'Türmchen', 'Licht Garage', 'Tiefgarage Licht', 'GarageLicht', 'Garage_Licht', 'Garagenlicht', 'Garagenheizung', 'Garage Steckdose 2', 'Einfahrtsbeleuchtung', 'Garage Kamera', 'Garage Ladestation', 'Eingang Licht', 'Eingang Temperatur', 'Rollladen Bad', 'Bahnhof', 'Lautsprecher', 'Torte', 'Steckdose Garage', 'Gateway', 'Garage Lichtschalter', 'Lichtschalter Garage', 'Garage Licht', 'Garage Temperatur', 'Einfahrt Licht', 'Licht Hof', 'Hofbeleuchtung', 'Störung', 'Fenster öffnen', 'WandSchalter', 'RaffStore Süd', 'Heizung', 'Detector', 'Autor',
   ]) assert.ok(!looksGuarded(n), n);
 });
@@ -39,6 +40,10 @@ test('[L36] lights and heating named after their place are not held up', () => {
   assert.ok(!guardedDevice('light', 'Garage', 'garage'));
   assert.ok(!guardedDevice('light', 'Einfahrt'));
   assert.ok(!guardedDevice('climate', 'Garage'));
+  assert.ok(!guardedDevice('climate', 'Heizkörperventil Bad', 'heizkoerperventil_bad'));
+  assert.ok(guardedDevice('climate', 'Türventil'));
+  assert.ok(guardedDevice('switch', 'Heizkörperventil'));
+  assert.ok(guardedDevice('switch', 'Shelly 4', 'gasventil'));
   assert.ok(guardedDevice('switch', 'Garage'));
   assert.ok(guardedDevice('light', 'Garagentor'));
 });
